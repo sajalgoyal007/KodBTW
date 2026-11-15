@@ -30,6 +30,12 @@ export interface ContestMonthCalendarResponse {
   contests: ContestMonthEvent[];
 }
 
+export interface ContestUpcomingResponse {
+  generatedAt: string;
+  timeZone: string;
+  contests: ContestMonthEvent[];
+}
+
 export interface ContestPlatformMeta {
   code: ContestPlatformCode;
   label: string;

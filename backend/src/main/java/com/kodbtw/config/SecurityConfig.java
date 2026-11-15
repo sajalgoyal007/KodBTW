@@ -39,7 +39,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/google/link/challenge", "/api/auth/google/link")
                                 .authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/auth/google/identity").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/contests/calendar").permitAll()
+                        .requestMatchers("/api/contests/calendar", "/api/contests/upcoming").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/api/health").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/", "/api/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()

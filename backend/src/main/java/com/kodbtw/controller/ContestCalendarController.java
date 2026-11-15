@@ -3,6 +3,7 @@ package com.kodbtw.controller;
 import com.kodbtw.contest.ContestPlatform;
 import com.kodbtw.dto.contest.ContestCalendarResponse;
 import com.kodbtw.dto.contest.ContestMonthCalendarResponse;
+import com.kodbtw.dto.contest.ContestUpcomingResponse;
 import com.kodbtw.service.ContestCalendarService;
 import com.kodbtw.service.ContestEventQueryService;
 import org.springframework.http.ResponseEntity;
@@ -61,6 +62,22 @@ public class ContestCalendarController {
         validateMonth(month);
         validatePlatforms(platforms);
         return ResponseEntity.ok(contestEventQueryService.getMonthCalendar(year, month, platforms));
+    }
+
+    /**
+     * Public multi-platform upcoming feed backed by {@code contest_events}.
+     * Returns ongoing and future contests ordered by start time, capped by
+     * {@code limit} (1-100) and optionally filtered by platform.
+     */
+    @GetMapping("/upcoming")
+    public ResponseEntity<ContestUpcomingResponse> getUpcomingContests(
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) List<String> platforms) {
+        if (limit != null && (limit < 1 || limit > MAX_LIMIT)) {
+            throw new IllegalArgumentException("Contest limit must be between 1 and " + MAX_LIMIT + ".");
+        }
+        validatePlatforms(platforms);
+        return ResponseEntity.ok(contestEventQueryService.getUpcomingCalendar(limit, platforms));
     }
 
     private void validateYear(Integer year) {

@@ -25,6 +25,8 @@ const {
   groupContestsByDate,
   isSafeHttpUrl,
   parseContestMonthCalendarResponse,
+  parseContestMonthEvent,
+  parseContestUpcomingResponse,
   shiftMonth,
   toDateKey,
 } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
@@ -99,6 +101,30 @@ test('parseContestMonthCalendarResponse rejects malformed payloads and events', 
   assert.throws(() => parseContestMonthCalendarResponse(payload({
     contests: [contest({ status: 'CANCELLED' })],
   })));
+});
+
+test('parseContestUpcomingResponse accepts the unified multi-platform payload and drops unsafe links', () => {
+  const parsed = parseContestUpcomingResponse({
+    generatedAt: '2026-11-01T00:00:00Z',
+    timeZone: 'Asia/Kolkata',
+    contests: [contest({ id: '2', platform: 'LEETCODE', platformDisplayName: 'LeetCode' }),
+      contest({ id: '3', contestUrl: 'javascript:alert(1)' })],
+  });
+
+  assert.equal(parsed.generatedAt, '2026-11-01T00:00:00Z');
+  assert.equal(parsed.timeZone, 'Asia/Kolkata');
+  assert.deepEqual(parsed.contests.map((item) => item.platform), ['LEETCODE', 'CODEFORCES']);
+  assert.equal(parsed.contests[1].contestUrl, '');
+  assert.throws(() => parseContestUpcomingResponse(null));
+  assert.throws(() => parseContestUpcomingResponse({ generatedAt: 'bad', timeZone: 'IST', contests: [] }));
+  assert.throws(() => parseContestUpcomingResponse({
+    generatedAt: '2026-11-01T00:00:00Z', timeZone: 'Asia/Kolkata', contests: [{ id: 'x' }],
+  }));
+});
+
+test('parseContestMonthEvent validates a single unified event', () => {
+  assert.deepEqual(parseContestMonthEvent(contest()), contest());
+  assert.throws(() => parseContestMonthEvent({ ...contest(), platform: 'HACKERX' }), /event is invalid/);
 });
 
 test('isSafeHttpUrl only allows absolute http and https links', () => {

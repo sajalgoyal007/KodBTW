@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getContestCalendar } from '../services/api/contestCalendarApi';
-import { ContestCalendarResponse } from '../types/contestCalendar';
-import { markContestCalendarStale } from '../utils/contestCalendar';
+import { getUpcomingContests } from '../services/api/contestCalendarApi';
+import { ContestUpcomingResponse } from '../types/contestCalendarMonth';
 
-export function useContestCalendar() {
-  const [response, setResponse] = useState<ContestCalendarResponse | null>(null);
+export function useUpcomingContests(limit = 100) {
+  const [response, setResponse] = useState<ContestUpcomingResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(false);
@@ -18,18 +17,17 @@ export function useContestCalendar() {
       setError(null);
     }
     try {
-      const result = await getContestCalendar();
+      const result = await getUpcomingContests(limit);
       if (mounted.current) setResponse(result);
     } catch {
       if (mounted.current) {
         setError('The contest schedule could not be loaded. Please retry.');
-        setResponse((current) => current ? markContestCalendarStale(current) : null);
       }
     } finally {
       requestInFlight.current = false;
       if (mounted.current) setLoading(false);
     }
-  }, []);
+  }, [limit]);
 
   useEffect(() => {
     mounted.current = true;

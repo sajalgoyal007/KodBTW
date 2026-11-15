@@ -4,9 +4,12 @@ import com.kodbtw.contest.ContestPlatform;
 import com.kodbtw.contest.ContestUrls;
 import com.kodbtw.dto.contest.ContestEventDto;
 import com.kodbtw.dto.contest.ContestMonthCalendarResponse;
+import com.kodbtw.dto.contest.ContestUpcomingResponse;
 import com.kodbtw.entity.ContestEvent;
 import com.kodbtw.repository.ContestEventRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -31,6 +34,8 @@ import java.util.Set;
 public class ContestEventQueryService {
 
     public static final ZoneId CALENDAR_ZONE = ZoneId.of("Asia/Kolkata");
+    public static final int DEFAULT_UPCOMING_LIMIT = 50;
+    public static final int MAX_UPCOMING_LIMIT = 100;
     private static final int MIN_YEAR = 2000;
     private static final int MAX_YEAR = 2100;
 
@@ -71,6 +76,40 @@ public class ContestEventQueryService {
 
         return new ContestMonthCalendarResponse(selected.getYear(), selected.getMonthValue(),
                 CALENDAR_ZONE.getId(), now, contests);
+    }
+
+    /**
+     * Public upcoming feed: ongoing and future contests from every platform,
+     * optionally filtered by platform and capped at a bounded page size.
+     */
+    public ContestUpcomingResponse getUpcomingCalendar(Integer limit, List<String> platforms) {
+        int resolvedLimit = resolveUpcomingLimit(limit);
+        Set<ContestPlatform> platformFilter = parsePlatforms(platforms);
+        Instant now = clock.instant();
+        LocalDateTime nowUtc = LocalDateTime.ofInstant(now, ZoneOffset.UTC);
+        Pageable page = PageRequest.of(0, resolvedLimit);
+
+        List<ContestEvent> events = platformFilter.isEmpty()
+                ? repository.findByEndTimeUtcGreaterThanOrderByStartTimeUtcAsc(nowUtc, page)
+                : repository.findByPlatformInAndEndTimeUtcGreaterThanOrderByStartTimeUtcAsc(
+                        platformFilter.stream().map(ContestPlatform::name).toList(), nowUtc, page);
+
+        List<ContestEventDto> contests = events.stream()
+                .map(event -> toDto(event, now))
+                .toList();
+
+        return new ContestUpcomingResponse(now, CALENDAR_ZONE.getId(), contests);
+    }
+
+    private int resolveUpcomingLimit(Integer limit) {
+        if (limit == null) {
+            return DEFAULT_UPCOMING_LIMIT;
+        }
+        if (limit < 1 || limit > MAX_UPCOMING_LIMIT) {
+            throw new IllegalArgumentException(
+                    "Contest limit must be between 1 and " + MAX_UPCOMING_LIMIT + ".");
+        }
+        return limit;
     }
 
     private YearMonth resolveMonth(Integer year, Integer month) {

@@ -2,12 +2,15 @@ package com.kodbtw.service;
 
 import com.kodbtw.dto.contest.ContestEventDto;
 import com.kodbtw.dto.contest.ContestMonthCalendarResponse;
+import com.kodbtw.dto.contest.ContestUpcomingResponse;
 import com.kodbtw.entity.ContestEvent;
 import com.kodbtw.repository.ContestEventRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -19,7 +22,10 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -156,5 +162,65 @@ class ContestEventQueryServiceTest {
 
         assertThat(response.contests()).singleElement()
                 .extracting(ContestEventDto::contestUrl).isEqualTo("");
+    }
+
+    @Test
+    void upcomingFeedIncludesOngoingAndFutureEventsWithABoundedDefaultPage() {
+        when(repository.findByEndTimeUtcGreaterThanOrderByStartTimeUtcAsc(any(), any()))
+                .thenReturn(List.of(
+                        event(1, "CODEFORCES", "Upcoming Round",
+                                NOW.plus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(3))),
+                        event(2, "LEETCODE", "Weekly Contest",
+                                NOW.minus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(1)))));
+
+        ContestUpcomingResponse response = service(NOW).getUpcomingCalendar(null, null);
+
+        assertThat(response.generatedAt()).isEqualTo(NOW);
+        assertThat(response.timeZone()).isEqualTo("Asia/Kolkata");
+        assertThat(response.contests())
+                .extracting(ContestEventDto::platform, ContestEventDto::status)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("CODEFORCES", "UPCOMING"),
+                        org.assertj.core.groups.Tuple.tuple("LEETCODE", "ONGOING"));
+
+        ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
+        verify(repository).findByEndTimeUtcGreaterThanOrderByStartTimeUtcAsc(
+                eq(LocalDateTime.ofInstant(NOW, ZoneOffset.UTC)), page.capture());
+        assertThat(page.getValue().getPageSize()).isEqualTo(ContestEventQueryService.DEFAULT_UPCOMING_LIMIT);
+        assertThat(page.getValue().getOffset()).isZero();
+    }
+
+    @Test
+    void upcomingFeedAppliesPlatformFilterAndCustomLimitInsideTheQuery() {
+        when(repository.findByPlatformInAndEndTimeUtcGreaterThanOrderByStartTimeUtcAsc(
+                any(), any(), any()))
+                .thenReturn(List.of(event(1, "LEETCODE", "Weekly Contest",
+                        NOW.plus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(2)))));
+
+        ContestUpcomingResponse response = service(NOW)
+                .getUpcomingCalendar(5, List.of("leetcode,GFG"));
+
+        assertThat(response.contests())
+                .extracting(ContestEventDto::platform).containsExactly("LEETCODE");
+        verify(repository).findByPlatformInAndEndTimeUtcGreaterThanOrderByStartTimeUtcAsc(
+                eq(List.of("LEETCODE", "GFG")),
+                eq(LocalDateTime.ofInstant(NOW, ZoneOffset.UTC)),
+                argThat(page -> page.getPageSize() == 5 && page.getOffset() == 0));
+    }
+
+    @Test
+    void rejectsOutOfRangeUpcomingLimits() {
+        ContestEventQueryService service = service(NOW);
+
+        assertThatThrownBy(() -> service.getUpcomingCalendar(0, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("limit");
+        assertThatThrownBy(() -> service.getUpcomingCalendar(101, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("limit");
+        assertThatThrownBy(() -> service.getUpcomingCalendar(null, List.of("HACKERX")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Unsupported contest platform");
+        verifyNoInteractions(repository);
     }
 }

@@ -4,6 +4,7 @@ import {
   ContestMonthEvent,
   ContestPlatformCode,
   ContestPlatformMeta,
+  ContestUpcomingResponse,
 } from '../types/contestCalendarMonth';
 
 export const IST_TIME_ZONE = 'Asia/Kolkata';
@@ -51,6 +52,35 @@ export function isSafeHttpUrl(value: unknown): value is string {
   }
 }
 
+export function parseContestMonthEvent(contest: unknown): ContestMonthEvent {
+  if (!isObject(contest)
+    || typeof contest.id !== 'string'
+    || typeof contest.platform !== 'string'
+    || !(PLATFORM_CODES as readonly string[]).includes(contest.platform)
+    || typeof contest.platformDisplayName !== 'string'
+    || typeof contest.title !== 'string'
+    || !isInstant(contest.startTimeUtc)
+    || !isInstant(contest.endTimeUtc)
+    || typeof contest.durationSeconds !== 'number'
+    || !Number.isFinite(contest.durationSeconds)
+    || contest.durationSeconds < 0
+    || typeof contest.contestUrl !== 'string'
+    || !(STATUSES as readonly string[]).includes(String(contest.status))) {
+    throw new Error('Contest calendar event is invalid.');
+  }
+  return {
+    id: contest.id,
+    platform: contest.platform as ContestPlatformCode,
+    platformDisplayName: contest.platformDisplayName,
+    title: contest.title,
+    startTimeUtc: contest.startTimeUtc,
+    endTimeUtc: contest.endTimeUtc,
+    durationSeconds: contest.durationSeconds,
+    contestUrl: isSafeHttpUrl(contest.contestUrl) ? contest.contestUrl : '',
+    status: contest.status as ContestEventStatus,
+  };
+}
+
 export function parseContestMonthCalendarResponse(value: unknown): ContestMonthCalendarResponse {
   if (!isObject(value)
     || typeof value.year !== 'number' || !Number.isInteger(value.year)
@@ -62,41 +92,27 @@ export function parseContestMonthCalendarResponse(value: unknown): ContestMonthC
     throw new Error('Contest calendar response is invalid.');
   }
 
-  const contests = value.contests.map((contest): ContestMonthEvent => {
-    if (!isObject(contest)
-      || typeof contest.id !== 'string'
-      || typeof contest.platform !== 'string'
-      || !(PLATFORM_CODES as readonly string[]).includes(contest.platform)
-      || typeof contest.platformDisplayName !== 'string'
-      || typeof contest.title !== 'string'
-      || !isInstant(contest.startTimeUtc)
-      || !isInstant(contest.endTimeUtc)
-      || typeof contest.durationSeconds !== 'number'
-      || !Number.isFinite(contest.durationSeconds)
-      || contest.durationSeconds < 0
-      || typeof contest.contestUrl !== 'string'
-      || !(STATUSES as readonly string[]).includes(String(contest.status))) {
-      throw new Error('Contest calendar event is invalid.');
-    }
-    return {
-      id: contest.id,
-      platform: contest.platform as ContestPlatformCode,
-      platformDisplayName: contest.platformDisplayName,
-      title: contest.title,
-      startTimeUtc: contest.startTimeUtc,
-      endTimeUtc: contest.endTimeUtc,
-      durationSeconds: contest.durationSeconds,
-      contestUrl: isSafeHttpUrl(contest.contestUrl) ? contest.contestUrl : '',
-      status: contest.status as ContestEventStatus,
-    };
-  });
-
   return {
     year: value.year,
     month: value.month,
     timeZone: value.timeZone,
     generatedAt: value.generatedAt,
-    contests,
+    contests: value.contests.map(parseContestMonthEvent),
+  };
+}
+
+export function parseContestUpcomingResponse(value: unknown): ContestUpcomingResponse {
+  if (!isObject(value)
+    || !isInstant(value.generatedAt)
+    || typeof value.timeZone !== 'string'
+    || !Array.isArray(value.contests)) {
+    throw new Error('Upcoming contest response is invalid.');
+  }
+
+  return {
+    generatedAt: value.generatedAt,
+    timeZone: value.timeZone,
+    contests: value.contests.map(parseContestMonthEvent),
   };
 }
 

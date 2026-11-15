@@ -4,6 +4,7 @@ import com.kodbtw.dto.contest.ContestCalendarResponse;
 import com.kodbtw.dto.contest.ContestDto;
 import com.kodbtw.dto.contest.ContestEventDto;
 import com.kodbtw.dto.contest.ContestMonthCalendarResponse;
+import com.kodbtw.dto.contest.ContestUpcomingResponse;
 import com.kodbtw.dto.contest.ContestSourceStatusDto;
 import com.kodbtw.service.ContestCalendarService;
 import com.kodbtw.service.ContestEventQueryService;
@@ -135,6 +136,53 @@ class ContestCalendarControllerTest {
         mockMvc.perform(get("/api/contests/calendar").param("year", "1999"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/contests/calendar").param("platforms", "HACKERX"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(monthCalendarService);
+    }
+
+    @Test
+    void servesTheUpcomingFeedWithoutAuthentication() throws Exception {
+        Instant start = Instant.parse("2026-11-15T14:30:00Z");
+        Instant end = Instant.parse("2026-11-15T16:30:00Z");
+        when(monthCalendarService.getUpcomingCalendar(null, null)).thenReturn(
+                new ContestUpcomingResponse(Instant.parse("2026-11-15T12:00:00Z"), "Asia/Kolkata",
+                        List.of(new ContestEventDto("9", "ATCODER", "AtCoder", "Beginner Contest 400",
+                                start, end, 7200, "https://atcoder.jp/contests/abc400",
+                                "UPCOMING"))));
+
+        mockMvc.perform(get("/api/contests/upcoming").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.timeZone").value("Asia/Kolkata"))
+                .andExpect(jsonPath("$.contests[0].id").value("9"))
+                .andExpect(jsonPath("$.contests[0].platform").value("ATCODER"))
+                .andExpect(jsonPath("$.contests[0].platformDisplayName").value("AtCoder"))
+                .andExpect(jsonPath("$.contests[0].title").value("Beginner Contest 400"))
+                .andExpect(jsonPath("$.contests[0].startTimeUtc").value("2026-11-15T14:30:00Z"))
+                .andExpect(jsonPath("$.contests[0].status").value("UPCOMING"));
+        verify(monthCalendarService).getUpcomingCalendar(null, null);
+    }
+
+    @Test
+    void passesUpcomingFiltersThrough() throws Exception {
+        when(monthCalendarService.getUpcomingCalendar(10, List.of("CODEFORCES", "LEETCODE")))
+                .thenReturn(new ContestUpcomingResponse(Instant.parse("2026-11-15T12:00:00Z"),
+                        "Asia/Kolkata", List.of()));
+
+        mockMvc.perform(get("/api/contests/upcoming")
+                        .param("limit", "10")
+                        .param("platforms", "CODEFORCES", "LEETCODE"))
+                .andExpect(status().isOk());
+
+        verify(monthCalendarService).getUpcomingCalendar(10, List.of("CODEFORCES", "LEETCODE"));
+    }
+
+    @Test
+    void rejectsInvalidUpcomingLimitAndPlatform() throws Exception {
+        mockMvc.perform(get("/api/contests/upcoming").param("limit", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/contests/upcoming").param("limit", "101"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/contests/upcoming").param("platforms", "HACKERX"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(monthCalendarService);
     }

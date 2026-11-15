@@ -1,10 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CalendarDays, Clock3, ExternalLink, RefreshCw } from 'lucide-react';
-import { useContestCalendar } from '../../hooks/useContestCalendar';
-import { ContestPlatformFilter, ContestTimeFilter, filterAndSortContests, formatContestDuration, formatContestLocalTime, getContestCalendarViewState, getContestCountdown } from '../../utils/contestCalendar';
+import { useUpcomingContests } from '../../hooks/useUpcomingContests';
+import {
+  CONTEST_PLATFORMS,
+  formatContestDuration,
+  getPlatformAccent,
+  getPlatformLabel,
+} from '../../utils/contestCalendarMonth';
+import {
+  ContestPlatformFilter,
+  ContestTimeFilter,
+  filterAndSortUpcomingContests,
+  formatContestLocalTime,
+  getUpcomingContestCountdown,
+  getUpcomingViewState,
+} from '../../utils/upcomingContests';
 
 export const UpcomingContestSection: React.FC = () => {
-  const { response, loading, error, refetch } = useContestCalendar();
+  const { response, loading, error, refetch } = useUpcomingContests();
   const [platformFilter, setPlatformFilter] = useState<ContestPlatformFilter>('ALL');
   const [timeFilter, setTimeFilter] = useState<ContestTimeFilter>('ALL_UPCOMING');
   const [now, setNow] = useState(Date.now());
@@ -14,13 +27,9 @@ export const UpcomingContestSection: React.FC = () => {
     return () => window.clearInterval(timer);
   }, []);
 
-  const contests = filterAndSortContests(response?.contests ?? [], platformFilter, timeFilter, now);
-  const source = response?.sources.find((item) => item.platform === 'CODEFORCES');
-  const sourceLabel = source?.source === 'LOCAL_FIXTURE' ? 'Local fixture'
-    : source?.source === 'CODEFORCES_API' ? 'Codeforces API' : null;
-  const sourceUnavailable = source?.status === 'UNAVAILABLE';
-  const stale = response?.stale || source?.status === 'STALE';
-  const viewState = getContestCalendarViewState({ loading, error, response, visibleContestCount: contests.length });
+  const contests = filterAndSortUpcomingContests(response?.contests ?? [], platformFilter, timeFilter, now);
+  const viewState = getUpcomingViewState({ loading, error, response, visibleContestCount: contests.length });
+  const generatedAt = response ? formatContestLocalTime(response.generatedAt).dateTime : null;
 
   return (
     <section className="contest-calendar-section" aria-labelledby="upcoming-contests-title">
@@ -37,8 +46,10 @@ export const UpcomingContestSection: React.FC = () => {
             <label htmlFor="contest-platform-filter">Platform</label>
             <select id="contest-platform-filter" value={platformFilter}
               onChange={(event) => setPlatformFilter(event.target.value as ContestPlatformFilter)}>
-              <option value="ALL">All available</option>
-              <option value="CODEFORCES">Codeforces</option>
+              <option value="ALL">All platforms</option>
+              {CONTEST_PLATFORMS.map((platform) => (
+                <option key={platform.code} value={platform.code}>{platform.label}</option>
+              ))}
             </select>
           </div>
           <div className="contest-calendar-filter">
@@ -56,16 +67,6 @@ export const UpcomingContestSection: React.FC = () => {
         </div>
       </div>
 
-      {stale && <div className="contest-calendar-notice" role="status">
-        Showing cached contest times. The latest schedule could not be refreshed.
-      </div>}
-      {viewState === 'unavailable' && sourceUnavailable && (
-        <div className="contest-calendar-state error" role="alert">
-          <AlertCircle size={18} aria-hidden="true" />
-          <span>{source.message || 'Contest schedule is temporarily unavailable.'}</span>
-          <button type="button" className="btn btn-secondary" onClick={() => void refetch()} disabled={loading}>Retry</button>
-        </div>
-      )}
       {viewState === 'error' && error && (
         <div className="contest-calendar-state error" role="alert">
           <AlertCircle size={18} aria-hidden="true" /><span>{error}</span>
@@ -79,18 +80,25 @@ export const UpcomingContestSection: React.FC = () => {
       {contests.length > 0 && (
         <div className="contest-calendar-list">
           {contests.map((contest) => {
-            const localTime = formatContestLocalTime(contest.startTime);
-            const countdown = getContestCountdown(contest, now);
-            const platformName = contest.platform === 'CODEFORCES' ? 'Codeforces' : contest.platform;
+            const localTime = formatContestLocalTime(contest.startTimeUtc);
+            const countdown = getUpcomingContestCountdown(contest, now);
+            const platformName = contest.platformDisplayName || getPlatformLabel(contest.platform);
+            const accent = getPlatformAccent(contest.platform);
             return (
               <article className="contest-calendar-card" key={`${contest.platform}:${contest.id}`}>
                 <div className="contest-calendar-card-main">
                   <div className="contest-calendar-card-heading">
-                    <span className="contest-calendar-platform">{platformName}</span><h3>{contest.name}</h3>
+                    <span
+                      className="contest-calendar-platform"
+                      style={{ color: accent, backgroundColor: `color-mix(in srgb, ${accent} 12%, transparent)` }}
+                    >
+                      {platformName}
+                    </span>
+                    <h3>{contest.title}</h3>
                   </div>
                   <p className="contest-calendar-datetime">
                     <CalendarDays size={15} aria-hidden="true" />
-                    <time dateTime={contest.startTime}>{localTime.dateTime}</time>
+                    <time dateTime={contest.startTimeUtc}>{localTime.dateTime}</time>
                     <span className="contest-calendar-zone">{localTime.timeZone}</span>
                   </p>
                   <div className="contest-calendar-meta">
@@ -98,18 +106,17 @@ export const UpcomingContestSection: React.FC = () => {
                     <span className={`contest-calendar-countdown ${countdown.state}`} aria-live="off">{countdown.label}</span>
                   </div>
                 </div>
-                <a className="contest-calendar-link" href={contest.officialUrl} target="_blank" rel="noopener noreferrer">
-                  Open official contest <ExternalLink size={14} aria-hidden="true" />
-                </a>
+                {contest.contestUrl && (
+                  <a className="contest-calendar-link" href={contest.contestUrl} target="_blank" rel="noopener noreferrer">
+                    Open official contest <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                )}
               </article>
             );
           })}
         </div>
       )}
-      {response && <p className="contest-calendar-freshness">
-        Last successful update {source?.fetchedAt ? formatContestLocalTime(source.fetchedAt).dateTime : 'unavailable'}
-        {source?.fetchedAt && sourceLabel && ` · ${sourceLabel}`}
-      </p>}
+      {generatedAt && <p className="contest-calendar-freshness">Schedule updated {generatedAt}</p>}
     </section>
   );
 };
