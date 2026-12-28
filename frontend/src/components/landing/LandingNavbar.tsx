@@ -10,6 +10,19 @@ export const LandingNavbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const desktopNavRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    // Keep this breakpoint in sync with the landing navigation styles.
+    const mobile = window.matchMedia('(max-width: 1024px)');
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) return;
+      if (mobileDrawerRef.current?.contains(document.activeElement)) desktopNavRef.current?.focus();
+      setMobileMenuOpen(false);
+    };
+    mobile.addEventListener('change', closeOnDesktop);
+    return () => mobile.removeEventListener('change', closeOnDesktop);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -75,7 +88,7 @@ export const LandingNavbar: React.FC = () => {
 
           {/* Desktop Navigation Links */}
           <nav className="kod-nav-links" aria-label="Main Navigation">
-            <button
+            <button ref={desktopNavRef}
               type="button"
               className="kod-nav-link"
               onClick={() => scrollToSection('product')}
