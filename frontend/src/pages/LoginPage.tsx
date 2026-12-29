@@ -100,7 +100,11 @@ export const LoginPage: React.FC = () => {
         if (code === 'EMAIL_NOT_VERIFIED' || (err.status === 403 && !code)) {
           setEmailNotVerified(true);
         }
-        setError(formatAuthApiError(err.status, 'login', code));
+        const message = formatAuthApiError(err.status, 'login', code);
+        const showGoogleHint = err.status === 401 && import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+        setError(showGoogleHint
+          ? message + ' If you signed up with Google, use the Google button below.'
+          : message);
         if (err.data.details) {
           setFieldErrors(err.data.details);
         }
