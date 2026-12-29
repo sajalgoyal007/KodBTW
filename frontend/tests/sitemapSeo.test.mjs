@@ -10,12 +10,15 @@ const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.u
 const robots = await readFile(new URL('../public/robots.txt', import.meta.url), 'utf8');
 const homepage = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-test('Vercel proxies the public sitemap to the Render backend before the SPA fallback', () => {
+test('Vercel proxies the sitemap to the production API before the SPA fallback', async () => {
+  const production = await readFile(new URL('../.env.production', import.meta.url), 'utf8');
+  const origin = production.match(/^VITE_API_BASE_URL=(\S+)$/m)?.[1];
+  assert.equal(origin, 'https://kodbtw-backend-production.up.railway.app');
   const sitemapRewriteIndex = vercel.rewrites.findIndex((route) => route.source === '/sitemap.xml');
   const spaRewriteIndex = vercel.rewrites.findIndex((route) => route.destination === '/index.html');
   assert.ok(sitemapRewriteIndex >= 0);
   assert.ok(spaRewriteIndex > sitemapRewriteIndex);
-  assert.equal(vercel.rewrites[sitemapRewriteIndex].destination, 'https://kodbtw-backend.onrender.com/api/public/sitemap.xml');
+  assert.equal(vercel.rewrites[sitemapRewriteIndex].destination, `${origin}/api/public/sitemap.xml`);
   assert.match(robots, /^Allow: \/$/m);
   assert.match(robots, /^Sitemap: https:\/\/kodbtw\.vercel\.app\/sitemap\.xml$/m);
 });
