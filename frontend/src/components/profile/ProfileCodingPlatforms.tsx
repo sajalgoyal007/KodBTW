@@ -4,7 +4,7 @@ import { ExternalLink, RefreshCw } from 'lucide-react';
 import { getAccountConnectablePlatforms, getPlatformCapability, getPlatformConnectionStatus, getUnavailablePlatforms } from '../../config/platformCapabilities';
 import { usePlatformAccounts } from '../../hooks/usePlatformAccounts';
 import type { PlatformAccountResponse } from '../../types/platform';
-import { getPlatformAvailabilityLabel, getPlatformStatsSourceLabel, isVerifiedStatsSource } from '../../utils/platformStatsSource';
+import { getPlatformStatsSourceLabel, isVerifiedStatsSource } from '../../utils/platformStatsSource';
 import type { PlatformStats } from '../../types/dashboard';
 import { getProfileAchievements, getProfileSyncMessage, getSupportedProfileMetrics } from '../../utils/profileStatisticsPresentation';
 
@@ -98,7 +98,7 @@ export const ProfileCodingPlatforms: React.FC<ProfileCodingPlatformsProps> = ({
                   {account ? 'Handle saved' : 'Not connected'}
                 </span>
               </div>
-              {account ? (
+              {account && (
                 <>
                   <p className="profile-platform-username">@{account.username} <span>· ownership unverified</span></p>
                   {profileUrl && (
@@ -136,8 +136,6 @@ export const ProfileCodingPlatforms: React.FC<ProfileCodingPlatformsProps> = ({
                     </p>
                   ) : null}
                 </>
-              ) : (
-                <p className="profile-platform-status">{getPlatformAvailabilityLabel(capability.id)}</p>
               )}
               <p className="profile-platform-capability">{capability.availabilityMessage}</p>
               <p className="profile-platform-source">Source: {capability.sourceDescription}</p>
