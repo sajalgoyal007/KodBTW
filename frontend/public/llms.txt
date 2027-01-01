@@ -1,0 +1,9 @@
+# KodBTW
+
+> KodBTW brings competitive programming profiles, activity history, and contest schedules into one dashboard. A developer can share a public profile. Managing accounts and viewing personal analytics require sign-in.
+
+## Public resources
+
+- [Product overview](https://kodbtw.vercel.app/): Features, example data, and supported workflows.
+- [Public profile sitemap](https://kodbtw.vercel.app/sitemap.xml): Discover public developer profiles.
+- [Source and documentation](https://github.com/sajalgoyal007/KodBTW): Setup instructions and project architecture.
