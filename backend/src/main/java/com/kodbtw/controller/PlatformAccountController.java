@@ -45,6 +45,12 @@ public class PlatformAccountController {
         this.leaderboardSyncService = leaderboardSyncService;
     }
 
+    @org.springframework.web.bind.annotation.ExceptionHandler(com.kodbtw.exception.PlatformSyncUnavailableException.class)
+    public ResponseEntity<java.util.Map<String, String>> syncBusy() {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "5")
+                .body(java.util.Map.of("message", "Another profile is syncing. Please retry in a few seconds."));
+    }
+
     @PostMapping
     public ResponseEntity<PlatformAccountResponse> create(
             @AuthenticationPrincipal User user,
@@ -93,7 +99,9 @@ public class PlatformAccountController {
             @AuthenticationPrincipal User user,
             @PathVariable Long id,
             @Valid @RequestBody PlatformAccountRequest request) {
-        return ResponseEntity.ok(platformAccountService.update(user.getId(), id, request));
+        PlatformAccountResponse saved = platformAccountService.update(user.getId(), id, request);
+        leaderboardSyncService.refreshUserCache(user.getId());
+        return ResponseEntity.ok(saved);
     }
 
     @DeleteMapping("/{id}")
@@ -101,6 +109,7 @@ public class PlatformAccountController {
             @AuthenticationPrincipal User user,
             @PathVariable Long id) {
         platformAccountService.delete(user.getId(), id);
+        leaderboardSyncService.refreshUserCache(user.getId());
         return ResponseEntity.noContent().build();
     }
 }

@@ -4,6 +4,7 @@ import com.kodbtw.dto.ProfileRequest;
 import com.kodbtw.dto.ProfileResponse;
 import com.kodbtw.entity.User;
 import com.kodbtw.service.ProfileService;
+import com.kodbtw.service.LeaderboardSyncService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,7 +20,10 @@ public class ProfileController {
 
     private final ProfileService profileService;
 
-    public ProfileController(ProfileService profileService) {
+    private final LeaderboardSyncService leaderboard;
+
+    public ProfileController(ProfileService profileService, LeaderboardSyncService leaderboard) {
+        this.leaderboard = leaderboard;
         this.profileService = profileService;
     }
 
@@ -32,6 +36,8 @@ public class ProfileController {
     public ResponseEntity<ProfileResponse> upsertProfile(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody ProfileRequest request) {
-        return ResponseEntity.ok(profileService.upsertProfile(user.getId(), request));
+        ProfileResponse saved = profileService.upsertProfile(user.getId(), request);
+        leaderboard.refreshUserCache(user.getId());
+        return ResponseEntity.ok(saved);
     }
 }
