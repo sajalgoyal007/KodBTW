@@ -31,7 +31,7 @@ public class PlatformSyncService {
     private final PlatformStatsService statsService;
     @Value("${platform.sync.cooldown:PT15M}")
     private Duration syncCooldown = Duration.ofMinutes(15);
-    private final Semaphore syncGate = new Semaphore(1);
+    private final Semaphore syncGate = new Semaphore(1, true);
     private volatile long nextCodeforcesCallNanos;
 
     public PlatformSyncService(PlatformAccountRepository accounts,
@@ -70,10 +70,16 @@ public class PlatformSyncService {
     }
 
     private PlatformSyncResponse sync(Long accountId, Long ownerId) {
-        if (!syncGate.tryAcquire()) {
-            PlatformAccount current = ownerId == null ? persistence.getAccount(accountId)
-                    : persistence.getOwnedAccount(ownerId, accountId);
-            return response(current, ownerId);
+        // Do not return an old successful snapshot as a new sync when the worker is busy.
+        if (ownerId == null) {
+            try {
+                syncGate.acquire();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new PlatformSyncUnavailableException("Scheduled sync interrupted");
+            }
+        } else if (!syncGate.tryAcquire()) {
+            throw new PlatformSyncUnavailableException("Another profile is syncing");
         }
         try {
         PlatformAccount account = ownerId == null
@@ -97,6 +103,11 @@ public class PlatformSyncService {
         try {
             if (account.getPlatform().name().equals("CODEFORCES")) awaitCodeforcesPermit();
             PlatformStats fetched = adapters.getAdapter(account.getPlatform()).fetchStats(account);
+            if (account.getPlatform() == com.kodbtw.entity.Platform.HACKERRANK
+                    && fetched.getTotalProblemsSolved() == null && fetched.getRating() == null
+                    && fetched.getMaxRating() == null) {
+                throw new PlatformSyncUnavailableException("No public HackerRank metrics available");
+            }
             persistence.recordSuccess(accountId, fetched);
         } catch (Exception exception) {
             persistence.recordFailure(accountId, classify(exception));

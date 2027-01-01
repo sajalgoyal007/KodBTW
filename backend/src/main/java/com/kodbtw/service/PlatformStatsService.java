@@ -144,6 +144,10 @@ public class PlatformStatsService {
             }
         }
 
+        // Providers cover different time windows. A shorter record is not an all-time maximum.
+        if (maxCurrentStreak != null && maxLongestStreak != null && maxLongestStreak < maxCurrentStreak) {
+            maxLongestStreak = null;
+        }
         DashboardOverview overview = new DashboardOverview(
                 totalSolved,
                 easySolved,

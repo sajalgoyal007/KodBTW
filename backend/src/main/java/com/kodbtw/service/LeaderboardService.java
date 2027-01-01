@@ -64,8 +64,10 @@ public class LeaderboardService {
 
     @Transactional(readOnly = true)
     public LeaderboardPageResponse getGlobalLeaderboard(int page, int size, String sort, String dataFilter, Long currentUserId) {
+        if (page < 0 || size < 1 || (long) page * Math.min(size, MAX_PAGE_SIZE) > Integer.MAX_VALUE)
+            throw new IllegalArgumentException("Invalid leaderboard page or size.");
         size = Math.min(size, MAX_PAGE_SIZE);
-        Pageable pageable = PageRequest.of(page, size, buildSort(sort));
+        Pageable pageable = PageRequest.of(page, size, buildSort(sort).and(Sort.by("userId")));
 
         Page<LeaderboardUserCache> resultPage = FILTER_REAL.equalsIgnoreCase(dataFilter)
                 ? cacheRepository.findAllRealOnly(pageable)
@@ -78,8 +80,10 @@ public class LeaderboardService {
 
     @Transactional(readOnly = true)
     public LeaderboardPageResponse getCollegeLeaderboard(String college, int page, int size, String sort, String dataFilter, Long currentUserId) {
+        if (page < 0 || size < 1 || (long) page * Math.min(size, MAX_PAGE_SIZE) > Integer.MAX_VALUE)
+            throw new IllegalArgumentException("Invalid leaderboard page or size.");
         size = Math.min(size, MAX_PAGE_SIZE);
-        Pageable pageable = PageRequest.of(page, size, buildSort(sort));
+        Pageable pageable = PageRequest.of(page, size, buildSort(sort).and(Sort.by("userId")));
 
         Page<LeaderboardUserCache> resultPage = FILTER_REAL.equalsIgnoreCase(dataFilter)
                 ? cacheRepository.findByCollegeRealOnly(college, pageable)
@@ -103,9 +107,10 @@ public class LeaderboardService {
         Long collegeRank = null;
 
         if (c.getRealDataOnly()) {
-            globalRank = 1L + cacheRepository.countRealOnlyWithHigherScore(c.getWeightedScore());
+            globalRank = 1L + globalPredecessors(c);
             if (c.getCollege() != null && !c.getCollege().isBlank()) {
-                collegeRank = 1L + cacheRepository.countCollegeRealOnlyWithHigherScore(c.getCollege(), c.getWeightedScore());
+                collegeRank = 1L + cacheRepository.countCollegeRealOnlyWithHigherScore(c.getCollege(), c.getWeightedScore())
+                        + cacheRepository.countScoreTiesAhead(c.getWeightedScore(), c.getTotalSolved(), c.getUserId(), c.getCollege());
             }
         }
 
@@ -141,7 +146,7 @@ public class LeaderboardService {
         List<LeaderboardEntryDto> entries = IntStream.range(0, cachedUsers.size())
                 .mapToObj(i -> {
                     LeaderboardUserCache c = cachedUsers.get(i);
-                    long rank = (long) (page * size) + i + 1;
+                    long rank = (long) page * size + i + 1;
                     return toEntry(c, rank, currentUserId, usernamesByUserId.get(c.getUserId()));
                 })
                 .toList();
@@ -151,7 +156,7 @@ public class LeaderboardService {
         if (currentUserId != null) {
             Optional<LeaderboardUserCache> myCache = cacheRepository.findByUserId(currentUserId);
             if (myCache.isPresent() && myCache.get().getRealDataOnly()) {
-                myRank = 1L + cacheRepository.countRealOnlyWithHigherScore(myCache.get().getWeightedScore());
+                myRank = 1L + globalPredecessors(myCache.get());
             }
         }
 
@@ -184,6 +189,11 @@ public class LeaderboardService {
                 c.getRealDataOnly(),
                 isCurrentUser
         );
+    }
+
+    private long globalPredecessors(LeaderboardUserCache c) {
+        return cacheRepository.countRealOnlyWithHigherScore(c.getWeightedScore())
+                + cacheRepository.countScoreTiesAhead(c.getWeightedScore(), c.getTotalSolved(), c.getUserId(), null);
     }
 
     private Sort buildSort(String sort) {

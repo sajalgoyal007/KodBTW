@@ -41,9 +41,6 @@ public class LeaderboardSyncService {
 
     private static final Logger log = LoggerFactory.getLogger(LeaderboardSyncService.class);
 
-    /** Source tags from adapters that represent real, externally verified data. */
-    private static final String MOCK_SOURCE = "MOCK";
-
     private final PlatformAccountRepository platformAccountRepository;
     private final LeaderboardUserCacheRepository cacheRepository;
     private final ProfileRepository profileRepository;
@@ -100,7 +97,10 @@ public class LeaderboardSyncService {
     @Transactional
     public void refreshUserCache(Long userId) {
         List<PlatformAccount> accounts = platformAccountRepository.findAllByUserId(userId);
-        if (accounts.isEmpty()) return;
+        if (accounts.isEmpty()) {
+            cacheRepository.deleteById(userId);
+            return;
+        }
 
         // --- Accumulator fields for cache row ---
         int totalSolvedReal = 0;
@@ -109,18 +109,23 @@ public class LeaderboardSyncService {
         String bestRatingPlatform = null;
         int totalContestsReal = 0;
         boolean anyMock = false;
-        boolean allReal = true;
+        boolean hasRankedStats = false;
 
         for (PlatformAccount account : accounts) {
+            if (account.getPlatform().isLinkOnly()) continue;
             PlatformStats stats = platformStatsService.getPersistedStats(account);
+            if (stats == null) continue;
 
             boolean isReal = isRealPlatform(stats);
             // Track mock/real flags.
             if ("MOCK".equalsIgnoreCase(stats.getSource())) {
                 anyMock = true;
             }
-            if (!isReal) {
-                allReal = false;
+            // A pending source contributes nothing and must not hide other successful accounts.
+            if (isReal && (stats.getTotalProblemsSolved() != null || stats.getRating() != null
+                    || stats.getEasySolved() != null || stats.getMediumSolved() != null
+                    || stats.getHardSolved() != null || stats.getContestsParticipated() != null)) {
+                hasRankedStats = true;
             }
 
             // Accumulate real-only metrics for the cache (WDS + solved + contests).
@@ -169,28 +174,16 @@ public class LeaderboardSyncService {
         cache.setBestRating(bestRating);
         cache.setBestRatingPlatform(bestRatingPlatform);
         cache.setTotalContests(totalContestsReal);
-        cache.setRealDataOnly(allReal && !anyMock);
+        cache.setRealDataOnly(hasRankedStats && !anyMock);
         cache.setHasMockData(anyMock);
-        cache.setLastSyncedAt(LocalDateTime.now());
+        cache.setLastSyncedAt(LocalDateTime.now(java.time.ZoneOffset.UTC));
         cacheRepository.save(cache);
     }
 
-    /**
-     * Determines whether a platform's stats originate from an authentic, verified live adapter.
-     * Only adapters with source tags ending in "_REAL" and not "MOCK" qualify.
-     */
     public static boolean isRealPlatform(PlatformStats stats) {
-        if (stats == null || stats.getSource() == null || stats.getSource().isBlank()) {
-            return false;
-        }
-        return !MOCK_SOURCE.equalsIgnoreCase(stats.getSource().trim())
-                && stats.getSource().trim().toUpperCase().endsWith("_REAL");
+        return stats != null && PlatformStatsSourcePolicy.isEligibleRealSource(stats.getSource());
     }
 
-    /**
-     * Weighted Difficulty Score: easy×1 + medium×3 + hard×6.
-     * Returns 0.0 if all difficulty fields are null (avoids fabricating scores).
-     */
     public static double computeWds(Integer easy, Integer medium, Integer hard) {
         double score = 0.0;
         if (easy != null && easy > 0)   score += easy   * 1.0;
