@@ -58,9 +58,7 @@ export function useLeaderboard(): UseLeaderboardResult {
       ]);
       if (!requestTrackerRef.current.isCurrent(requestVersion)) return;
       setLeaderboard(lbRes);
-      if (myRankRes) {
-        setMyRank(myRankRes);
-      }
+      setMyRank(myRankRes);
     } catch (err: unknown) {
       if (!requestTrackerRef.current.isCurrent(requestVersion)) return;
       setError(err instanceof ApiError ? err.message : 'Failed to fetch leaderboard data.');
