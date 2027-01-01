@@ -6,7 +6,6 @@ import { AuthProvider } from './context/AuthContext';
 import { applyInitialTheme, ThemeProvider } from './context/ThemeContext';
 import App from './App';
 import './styles/index.css';
-import './styles/components.css';
 
 applyInitialTheme();
 
@@ -17,6 +16,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <ThemeProvider><App /></ThemeProvider>
       </AuthProvider>
     </BrowserRouter>
-    <Analytics />
+    {import.meta.env.PROD && !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) && (
+      <Analytics />
+    )}
   </React.StrictMode>
 );
