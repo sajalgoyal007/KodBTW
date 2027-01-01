@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:kodbtw.vercel.app:public:sitemap",
+      "displayName": "KodBTW public profile sitemap",
+      "description": "Discover the homepage and developer profiles opted in to public indexing.",
+      "representativeQueries": [
+        "Where can I find public KodBTW developer profiles?",
+        "Which KodBTW profile URLs are listed for indexing?"
+      ],
+      "type": "application/xml",
+      "url": "https://kodbtw.vercel.app/sitemap.xml"
+    }
+  ]
+}
