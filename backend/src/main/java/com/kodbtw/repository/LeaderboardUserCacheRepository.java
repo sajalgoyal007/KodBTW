@@ -44,8 +44,15 @@ public interface LeaderboardUserCacheRepository extends JpaRepository<Leaderboar
     @Query("SELECT COUNT(c) FROM LeaderboardUserCache c WHERE c.realDataOnly = true AND c.weightedScore > :score")
     long countRealOnlyWithHigherScore(@Param("score") Double score);
 
-    @Query("SELECT COUNT(c) FROM LeaderboardUserCache c WHERE c.realDataOnly = true AND LOWER(c.college) LIKE LOWER(CONCAT('%', :college, '%')) AND c.weightedScore > :score")
+    @Query("SELECT COUNT(c) FROM LeaderboardUserCache c WHERE c.realDataOnly = true AND LOWER(c.college) = LOWER(:college) AND c.weightedScore > :score")
     long countCollegeRealOnlyWithHigherScore(@Param("college") String college, @Param("score") Double score);
+
+    // Keep personal ranks in the same order as the paginated score board.
+    @Query("SELECT COUNT(c) FROM LeaderboardUserCache c WHERE c.realDataOnly = true "
+            + "AND c.weightedScore = :score AND (:college IS NULL OR LOWER(c.college) = LOWER(:college)) "
+            + "AND (c.totalSolved > :solved OR (c.totalSolved = :solved AND c.userId < :userId))")
+    long countScoreTiesAhead(@Param("score") Double score, @Param("solved") Integer solved,
+                             @Param("userId") Long userId, @Param("college") String college);
 
     Optional<LeaderboardUserCache> findByUserId(Long userId);
 
