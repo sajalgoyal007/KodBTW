@@ -123,7 +123,7 @@ export const ProblemSection: React.FC = () => {
             <Merge size={22} />
           </div>
           <div className="kod-merge-text">
-            <h4>The Solution: KodBTW Unified Intelligence Layer</h4>
+            <h3>The Solution: KodBTW Unified Intelligence Layer</h3>
             <p>
               Add your platform handles once. KodBTW displays the statistics available from each source in a single shareable profile.
             </p>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { getAccountConnectablePlatforms } from '../../config/platformCapabilities';
 
 export const MetricsSection: React.FC = () => {
   return (
@@ -14,11 +15,11 @@ export const MetricsSection: React.FC = () => {
       <div className="kod-metrics-editorial-grid">
         <div className="kod-metric-editorial-cell">
           <div className="kod-metric-big-num" style={{ color: 'var(--kod-accent-cyan)' }}>
-            5
+            {getAccountConnectablePlatforms().length}
           </div>
-          <h3 className="kod-metric-big-title">Major Platforms</h3>
+          <h3 className="kod-metric-big-title">Supported Platforms</h3>
           <p className="kod-metric-big-desc">
-            Add handles for five platforms under one identity. Live statistics depend on each platform's supported source and may be unavailable.
+            Connect your coding profiles under one identity. Stats depend on the platform and its data source.
           </p>
         </div>
 

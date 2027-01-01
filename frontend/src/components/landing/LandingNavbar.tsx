@@ -76,14 +76,14 @@ export const LandingNavbar: React.FC = () => {
       <header className={`kod-nav ${isScrolled ? 'scrolled' : ''}`}>
         <div className="kod-nav-container">
           {/* Logo */}
-          <Link to="/" className="kod-nav-logo" aria-label="KodBTW Home">
+          <Link to="/" className="kod-nav-logo">
             <div className="kod-logo-icon">
               <Code2 size={20} />
             </div>
             <span>
               Kod<span style={{ color: 'var(--kod-accent-cyan)' }}>BTW</span>
             </span>
-            <span className="kod-logo-badge">PRO</span>
+            <span className="kod-logo-badge" aria-hidden="true">PRO</span>
           </Link>
 
           {/* Desktop Navigation Links */}

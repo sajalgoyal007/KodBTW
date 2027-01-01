@@ -27,7 +27,7 @@ export const AnalyticsSection: React.FC = () => {
                 <ShieldCheck size={18} />
               </div>
               <div className="kod-point-text">
-                <h4>No Fabricated Observations</h4>
+                <h3>No Fabricated Observations</h3>
                 <p>
                   Missing days and unverified platforms are acknowledged honestly. We store snapshots without inventing synthetic data points.
                 </p>
@@ -39,7 +39,7 @@ export const AnalyticsSection: React.FC = () => {
                 <Layers size={18} />
               </div>
               <div className="kod-point-text">
-                <h4>Granular Difficulty Context</h4>
+                <h3>Granular Difficulty Context</h3>
                 <p>
                   Understand the true composition of your algorithmic problem solving across Easy, Medium, and Hard tiers with exact counts.
                 </p>
@@ -51,7 +51,7 @@ export const AnalyticsSection: React.FC = () => {
                 <TrendingUp size={18} />
               </div>
               <div className="kod-point-text">
-                <h4>Real Rating Trajectories</h4>
+                <h3>Real Rating Trajectories</h3>
                 <p>
                   Separate tracks for LeetCode contests and Codeforces rounds so recruiters see true competitive programming competence.
                 </p>
@@ -70,7 +70,7 @@ export const AnalyticsSection: React.FC = () => {
               <Activity size={18} color="var(--kod-accent-cyan)" />
               <span>Interactive Analytics Console</span>
             </div>
-            <div style={{ display: 'flex', gap: '0.4rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
               <button
                 type="button"
                 onClick={() => setActiveMetric('rating')}
@@ -120,7 +120,7 @@ export const AnalyticsSection: React.FC = () => {
                 </svg>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 105px), 1fr))', gap: '0.75rem' }}>
                 <div style={{ padding: '0.75rem', background: 'var(--kod-bg-secondary)', borderRadius: '6px' }}>
                   <span style={{ fontSize: '0.7rem', color: 'var(--kod-text-muted)' }}>CURRENT</span>
                   <div style={{ fontSize: '1.25rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--kod-accent-cyan)' }}>
@@ -183,7 +183,7 @@ export const AnalyticsSection: React.FC = () => {
 
           {activeMetric === 'streak' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))', gap: '1rem' }}>
                 <div style={{ padding: '1.25rem', background: 'var(--kod-bg-secondary)', borderRadius: '8px', textAlign: 'center' }}>
                   <span style={{ fontSize: '0.75rem', color: 'var(--kod-text-muted)' }}>CURRENT STREAK</span>
                   <div style={{ fontSize: '2.5rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--kod-accent-amber)' }}>

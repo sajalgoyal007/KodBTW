@@ -1,4 +1,5 @@
 import React from 'react';
+import { getAccountConnectablePlatforms } from '../../config/platformCapabilities';
 import { Link } from 'react-router-dom';
 import { Code2, Github } from 'lucide-react';
 
@@ -28,7 +29,7 @@ export const LandingFooter: React.FC = () => {
 
           {/* Column 1: Product */}
           <div className="kod-footer-col">
-            <h4>Product</h4>
+            <h2>Product</h2>
             <ul className="kod-footer-links">
               <li>
                 <a href="#product" className="kod-footer-link">Unified Profile</a>
@@ -47,29 +48,21 @@ export const LandingFooter: React.FC = () => {
 
           {/* Column 2: Platforms */}
           <div className="kod-footer-col">
-            <h4>Platforms</h4>
+            <h2>Platforms</h2>
             <ul className="kod-footer-links">
-              <li>
-                <span className="kod-footer-link" style={{ cursor: 'default' }}>LeetCode (Live)</span>
-              </li>
-              <li>
-                <span className="kod-footer-link" style={{ cursor: 'default' }}>Codeforces (Live)</span>
-              </li>
-              <li>
-                <span className="kod-footer-link" style={{ cursor: 'default' }}>CodeChef (Third-party stats)</span>
-              </li>
-              <li>
-                <span className="kod-footer-link" style={{ cursor: 'default' }}>GeeksForGeeks (Unavailable)</span>
-              </li>
-              <li>
-                <span className="kod-footer-link" style={{ cursor: 'default' }}>HackerRank (Unavailable)</span>
-              </li>
+              {getAccountConnectablePlatforms().map((platform) => (
+                <li key={platform.id}>
+                  <span className="kod-footer-link">
+                    {platform.displayName}{!platform.liveStatisticsAvailable && ' (link only)'}
+                  </span>
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Column 3: Resources */}
           <div className="kod-footer-col">
-            <h4>Resources</h4>
+            <h2>Resources</h2>
             <ul className="kod-footer-links">
               <li>
                 <a href="https://github.com/sajalgoyal007/KodBTW" target="_blank" rel="noreferrer" className="kod-footer-link" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -87,7 +80,7 @@ export const LandingFooter: React.FC = () => {
 
           {/* Column 4: Legal & Architecture */}
           <div className="kod-footer-col">
-            <h4>Architecture</h4>
+            <h2>Architecture</h2>
             <ul className="kod-footer-links">
               <li>
                 <span className="kod-footer-link" style={{ cursor: 'default' }}>Spring Boot 3.3 & React 18</span>

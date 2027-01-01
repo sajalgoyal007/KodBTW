@@ -24,6 +24,17 @@ export const HeroDashboardVisual: React.FC<HeroDashboardVisualProps> = ({ pointe
     };
   }, [pointerOffset]);
 
+  return (
+    <div className="kod-hero-visual-wrap">
+      <div className="kod-hero-dashboard-frame" style={tiltStyle}>
+        <DashboardPreview />
+      </div>
+    </div>
+  );
+};
+
+// The sample charts do not change as the frame follows the pointer.
+const DashboardPreview = React.memo(function DashboardPreview() {
   // Deterministic illustrative values for the static product preview.
   const heatmapData = useMemo(() => {
     const cells = [];
@@ -41,233 +52,231 @@ export const HeroDashboardVisual: React.FC<HeroDashboardVisualProps> = ({ pointe
   }, []);
 
   return (
-    <div className="kod-hero-visual-wrap">
-      <div className="kod-hero-dashboard-frame" style={tiltStyle}>
-        {/* Top Window Bar */}
-        <div className="kod-dashboard-topbar">
-          <div className="kod-window-controls">
-            <span className="kod-window-dot close" />
-            <span className="kod-window-dot min" />
-            <span className="kod-window-dot max" />
+    <>
+      {/* Top Window Bar */}
+      <div className="kod-dashboard-topbar">
+        <div className="kod-window-controls">
+          <span className="kod-window-dot close" />
+          <span className="kod-window-dot min" />
+          <span className="kod-window-dot max" />
+        </div>
+
+        <div className="kod-dashboard-url-pill">
+          <span className="kod-url-domain">kodbtw.vercel.app/u/</span>
+          <span className="kod-url-path">sample-developer</span>
+        </div>
+
+        <div className="kod-dashboard-status-tag">
+          <span>ILLUSTRATIVE DEMO · SAMPLE DATA</span>
+        </div>
+      </div>
+
+      {/* Dashboard Body Content */}
+      <div className="kod-dashboard-body">
+        {/* Developer Profile Header Strip */}
+        <div className="kod-dash-profile-row">
+          <div className="kod-dash-dev-info">
+            <div className="kod-dev-avatar">SD</div>
+            <div className="kod-dev-names">
+              <h2>
+                Sample Developer
+              </h2>
+              <p>Example profile · sample statistics</p>
+            </div>
           </div>
 
-          <div className="kod-dashboard-url-pill">
-            <span className="kod-url-domain">kodbtw.vercel.app/u/</span>
-            <span className="kod-url-path">sample-developer</span>
-          </div>
-
-          <div className="kod-dashboard-status-tag">
-            <span>ILLUSTRATIVE DEMO · SAMPLE DATA</span>
+          <div className="kod-dash-platform-badges">
+            <span className="kod-platform-pill" title="Illustrative sample data">
+              LeetCode · sample
+            </span>
+            <span className="kod-platform-pill" title="Illustrative sample data">
+              Codeforces · sample
+            </span>
+            <span className="kod-platform-pill" title="Illustrative sample data">
+              CodeChef · sample
+            </span>
+            <span className="kod-platform-pill" title="Illustrative sample data">
+              HackerRank · sample
+            </span>
           </div>
         </div>
 
-        {/* Dashboard Body Content */}
-        <div className="kod-dashboard-body">
-          {/* Developer Profile Header Strip */}
-          <div className="kod-dash-profile-row">
-            <div className="kod-dash-dev-info">
-              <div className="kod-dev-avatar">SD</div>
-              <div className="kod-dev-names">
-                <h3>
-                  Sample Developer
-                </h3>
-                <p>Example profile · sample statistics</p>
+        {/* Metric Cards Grid */}
+        <div className="kod-dash-metrics-grid">
+          <div className="kod-dash-metric-card">
+              <span className="kod-metric-label">Sample Total Solved</span>
+            <span className="kod-metric-number">1,482</span>
+            <span className="kod-metric-subtext">
+              <TrendingUp size={13} />
+              +18 this week
+            </span>
+          </div>
+
+          <div className="kod-dash-metric-card">
+              <span className="kod-metric-label">Sample Contest Rating</span>
+            <span className="kod-metric-number">2,185</span>
+            <span className="kod-metric-subtext">
+              <Trophy size={13} />
+              Knight (Top 1.8%)
+            </span>
+          </div>
+
+          <div className="kod-dash-metric-card">
+              <span className="kod-metric-label">Sample Streak</span>
+            <span className="kod-metric-number">42 Days</span>
+            <span className="kod-metric-subtext" style={{ color: 'var(--kod-accent-amber)' }}>
+              <Flame size={13} />
+              Personal Best: 94d
+            </span>
+          </div>
+
+          <div className="kod-dash-metric-card">
+              <span className="kod-metric-label">Example Snapshot</span>
+            <span className="kod-metric-number">Demo</span>
+            <span className="kod-metric-subtext" style={{ color: 'var(--kod-accent-emerald)' }}>
+              <Activity size={13} />
+              Illustrative, not live data
+            </span>
+          </div>
+        </div>
+
+        {/* Middle Split: Rating Trajectory & Difficulty Breakdown */}
+        <div className="kod-dash-middle-split">
+          {/* Rating Trajectory Chart */}
+          <div className="kod-dash-panel">
+            <div className="kod-panel-header">
+              <div className="kod-panel-title">
+                <Activity size={16} color="var(--kod-accent-cyan)" />
+                <span>Contest Rating Progression</span>
               </div>
+              <span className="kod-panel-tag">ILLUSTRATIVE TREND</span>
             </div>
 
-            <div className="kod-dash-platform-badges">
-              <span className="kod-platform-pill" title="Illustrative sample data">
-                LeetCode · sample
-              </span>
-              <span className="kod-platform-pill" title="Illustrative sample data">
-                Codeforces · sample
-              </span>
-              <span className="kod-platform-pill" title="Illustrative sample data">
-                CodeChef · sample
-              </span>
-              <span className="kod-platform-pill" title="Illustrative sample data">
-                HackerRank · sample
-              </span>
+            <div className="kod-chart-container">
+              <svg viewBox="0 0 500 130" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--color-chart-2)" stopOpacity="0.2" />
+                    <stop offset="100%" stopColor="var(--color-chart-2)" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
+
+                {/* Horizontal Guide Lines */}
+                <line x1="0" y1="20" x2="500" y2="20" stroke="var(--kod-border-hairline)" strokeDasharray="4 4" />
+                <line x1="0" y1="60" x2="500" y2="60" stroke="var(--kod-border-hairline)" strokeDasharray="4 4" />
+                <line x1="0" y1="100" x2="500" y2="100" stroke="var(--kod-border-hairline)" strokeDasharray="4 4" />
+
+                {/* Area fill */}
+                <path
+                  d="M 10 110 Q 70 95, 120 85 T 220 70 T 320 40 T 420 30 T 490 20 L 490 120 L 10 120 Z"
+                  fill="url(#chartGradient)"
+                />
+
+                {/* Rating Line */}
+                <path
+                  d="M 10 110 Q 70 95, 120 85 T 220 70 T 320 40 T 420 30 T 490 20"
+                  fill="none"
+                  stroke="var(--color-chart-2)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+
+                {/* Key milestone dots */}
+                <circle cx="120" cy="85" r="3.5" fill="var(--kod-bg-card)" stroke="var(--color-chart-2)" strokeWidth="2" />
+                <circle cx="220" cy="70" r="3.5" fill="var(--kod-bg-card)" stroke="var(--color-chart-2)" strokeWidth="2" />
+                <circle cx="320" cy="40" r="3.5" fill="var(--kod-bg-card)" stroke="var(--color-chart-2)" strokeWidth="2" />
+                <circle cx="490" cy="20" r="4.5" fill="var(--color-chart-2)" stroke="var(--kod-bg-card)" strokeWidth="2" />
+              </svg>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--kod-text-muted)', fontFamily: 'var(--font-mono)' }}>
+              <span>MAY: 1,820</span>
+              <span>JUL: 1,940</span>
+              <span>SEP: 2,050</span>
+              <span style={{ color: 'var(--kod-accent-cyan)', fontWeight: 600 }}>CURRENT: 2,185</span>
             </div>
           </div>
 
-          {/* Metric Cards Grid */}
-          <div className="kod-dash-metrics-grid">
-            <div className="kod-dash-metric-card">
-                <span className="kod-metric-label">Sample Total Solved</span>
-              <span className="kod-metric-number">1,482</span>
-              <span className="kod-metric-subtext">
-                <TrendingUp size={13} />
-                +18 this week
-              </span>
+          {/* Difficulty Breakdown */}
+          <div className="kod-dash-panel">
+            <div className="kod-panel-header">
+              <div className="kod-panel-title">
+                <Layers size={16} color="var(--kod-accent-violet-light)" />
+                <span>Difficulty Breakdown</span>
+              </div>
+              <span className="kod-panel-tag">1,482 TOTAL</span>
             </div>
 
-            <div className="kod-dash-metric-card">
-                <span className="kod-metric-label">Sample Contest Rating</span>
-              <span className="kod-metric-number">2,185</span>
-              <span className="kod-metric-subtext">
-                <Trophy size={13} />
-                Knight (Top 1.8%)
-              </span>
+            <div className="kod-difficulty-bars">
+              <div className="kod-diff-row kod-diff-easy">
+                <div className="kod-diff-header">
+                  <span style={{ color: 'var(--kod-accent-emerald)', fontWeight: 600 }}>Easy</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--kod-text-secondary)' }}>512 / 820 (62%)</span>
+                </div>
+                <div className="kod-diff-bar-track">
+                  <div className="kod-diff-bar-fill" style={{ width: '62%' }} />
+                </div>
+              </div>
+
+              <div className="kod-diff-row kod-diff-medium">
+                <div className="kod-diff-header">
+                  <span style={{ color: 'var(--kod-accent-amber)', fontWeight: 600 }}>Medium</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--kod-text-secondary)' }}>728 / 1,740 (42%)</span>
+                </div>
+                <div className="kod-diff-bar-track">
+                  <div className="kod-diff-bar-fill" style={{ width: '42%' }} />
+                </div>
+              </div>
+
+              <div className="kod-diff-row kod-diff-hard">
+                <div className="kod-diff-header">
+                  <span style={{ color: 'var(--kod-accent-rose)', fontWeight: 600 }}>Hard</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--kod-text-secondary)' }}>242 / 730 (33%)</span>
+                </div>
+                <div className="kod-diff-bar-track">
+                  <div className="kod-diff-bar-fill" style={{ width: '33%' }} />
+                </div>
+              </div>
             </div>
 
-            <div className="kod-dash-metric-card">
-                <span className="kod-metric-label">Sample Streak</span>
-              <span className="kod-metric-number">42 Days</span>
-              <span className="kod-metric-subtext" style={{ color: 'var(--kod-accent-amber)' }}>
-                <Flame size={13} />
-                Personal Best: 94d
-              </span>
+            <div style={{ marginTop: 'auto', paddingTop: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--kod-text-muted)' }}>
+              <span>Sample values</span>
+              <span style={{ color: 'var(--kod-text-secondary)', fontFamily: 'var(--font-mono)' }}>Not account history</span>
             </div>
+          </div>
+        </div>
 
-            <div className="kod-dash-metric-card">
-                <span className="kod-metric-label">Example Snapshot</span>
-              <span className="kod-metric-number">Demo</span>
-              <span className="kod-metric-subtext" style={{ color: 'var(--kod-accent-emerald)' }}>
-                <Activity size={13} />
-                Illustrative, not live data
-              </span>
+        {/* Unified Contribution Heatmap */}
+        <div className="kod-dash-panel" style={{ padding: '1rem 1.25rem' }}>
+          <div className="kod-panel-header" style={{ marginBottom: '0.5rem' }}>
+            <div className="kod-panel-title" style={{ fontSize: '0.8rem' }}>
+              <Terminal size={14} color="var(--kod-accent-cyan)" />
+              <span>Illustrative activity pattern · sample values</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.68rem', color: 'var(--kod-text-muted)' }}>
+              <span>Less</span>
+              <span className="kod-heat-cell" style={{ width: '8px', height: '8px' }} />
+              <span className="kod-heat-cell c1" style={{ width: '8px', height: '8px' }} />
+              <span className="kod-heat-cell c2" style={{ width: '8px', height: '8px' }} />
+              <span className="kod-heat-cell c3" style={{ width: '8px', height: '8px' }} />
+              <span className="kod-heat-cell c4" style={{ width: '8px', height: '8px' }} />
+              <span>More</span>
             </div>
           </div>
 
-          {/* Middle Split: Rating Trajectory & Difficulty Breakdown */}
-          <div className="kod-dash-middle-split">
-            {/* Rating Trajectory Chart */}
-            <div className="kod-dash-panel">
-              <div className="kod-panel-header">
-                <div className="kod-panel-title">
-                  <Activity size={16} color="var(--kod-accent-cyan)" />
-                  <span>Contest Rating Progression</span>
-                </div>
-                <span className="kod-panel-tag">ILLUSTRATIVE TREND</span>
-              </div>
-
-              <div className="kod-chart-container">
-                <svg viewBox="0 0 500 130" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--color-chart-2)" stopOpacity="0.2" />
-                      <stop offset="100%" stopColor="var(--color-chart-2)" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Horizontal Guide Lines */}
-                  <line x1="0" y1="20" x2="500" y2="20" stroke="var(--kod-border-hairline)" strokeDasharray="4 4" />
-                  <line x1="0" y1="60" x2="500" y2="60" stroke="var(--kod-border-hairline)" strokeDasharray="4 4" />
-                  <line x1="0" y1="100" x2="500" y2="100" stroke="var(--kod-border-hairline)" strokeDasharray="4 4" />
-
-                  {/* Area fill */}
-                  <path
-                    d="M 10 110 Q 70 95, 120 85 T 220 70 T 320 40 T 420 30 T 490 20 L 490 120 L 10 120 Z"
-                    fill="url(#chartGradient)"
-                  />
-
-                  {/* Rating Line */}
-                  <path
-                    d="M 10 110 Q 70 95, 120 85 T 220 70 T 320 40 T 420 30 T 490 20"
-                    fill="none"
-                    stroke="var(--color-chart-2)"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-
-                  {/* Key milestone dots */}
-                  <circle cx="120" cy="85" r="3.5" fill="var(--kod-bg-card)" stroke="var(--color-chart-2)" strokeWidth="2" />
-                  <circle cx="220" cy="70" r="3.5" fill="var(--kod-bg-card)" stroke="var(--color-chart-2)" strokeWidth="2" />
-                  <circle cx="320" cy="40" r="3.5" fill="var(--kod-bg-card)" stroke="var(--color-chart-2)" strokeWidth="2" />
-                  <circle cx="490" cy="20" r="4.5" fill="var(--color-chart-2)" stroke="var(--kod-bg-card)" strokeWidth="2" />
-                </svg>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--kod-text-muted)', fontFamily: 'var(--font-mono)' }}>
-                <span>MAY: 1,820</span>
-                <span>JUL: 1,940</span>
-                <span>SEP: 2,050</span>
-                <span style={{ color: 'var(--kod-accent-cyan)', fontWeight: 600 }}>CURRENT: 2,185</span>
-              </div>
-            </div>
-
-            {/* Difficulty Breakdown */}
-            <div className="kod-dash-panel">
-              <div className="kod-panel-header">
-                <div className="kod-panel-title">
-                  <Layers size={16} color="var(--kod-accent-violet-light)" />
-                  <span>Difficulty Breakdown</span>
-                </div>
-                <span className="kod-panel-tag">1,482 TOTAL</span>
-              </div>
-
-              <div className="kod-difficulty-bars">
-                <div className="kod-diff-row kod-diff-easy">
-                  <div className="kod-diff-header">
-                    <span style={{ color: 'var(--kod-accent-emerald)', fontWeight: 600 }}>Easy</span>
-                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--kod-text-secondary)' }}>512 / 820 (62%)</span>
-                  </div>
-                  <div className="kod-diff-bar-track">
-                    <div className="kod-diff-bar-fill" style={{ width: '62%' }} />
-                  </div>
-                </div>
-
-                <div className="kod-diff-row kod-diff-medium">
-                  <div className="kod-diff-header">
-                    <span style={{ color: 'var(--kod-accent-amber)', fontWeight: 600 }}>Medium</span>
-                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--kod-text-secondary)' }}>728 / 1,740 (42%)</span>
-                  </div>
-                  <div className="kod-diff-bar-track">
-                    <div className="kod-diff-bar-fill" style={{ width: '42%' }} />
-                  </div>
-                </div>
-
-                <div className="kod-diff-row kod-diff-hard">
-                  <div className="kod-diff-header">
-                    <span style={{ color: 'var(--kod-accent-rose)', fontWeight: 600 }}>Hard</span>
-                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--kod-text-secondary)' }}>242 / 730 (33%)</span>
-                  </div>
-                  <div className="kod-diff-bar-track">
-                    <div className="kod-diff-bar-fill" style={{ width: '33%' }} />
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ marginTop: 'auto', paddingTop: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--kod-text-muted)' }}>
-                <span>Sample values</span>
-                <span style={{ color: 'var(--kod-text-secondary)', fontFamily: 'var(--font-mono)' }}>Not account history</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Unified Contribution Heatmap */}
-          <div className="kod-dash-panel" style={{ padding: '1rem 1.25rem' }}>
-            <div className="kod-panel-header" style={{ marginBottom: '0.5rem' }}>
-              <div className="kod-panel-title" style={{ fontSize: '0.8rem' }}>
-                <Terminal size={14} color="var(--kod-accent-cyan)" />
-                <span>Illustrative activity pattern · sample values</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.68rem', color: 'var(--kod-text-muted)' }}>
-                <span>Less</span>
-                <span className="kod-heat-cell" style={{ width: '8px', height: '8px' }} />
-                <span className="kod-heat-cell c1" style={{ width: '8px', height: '8px' }} />
-                <span className="kod-heat-cell c2" style={{ width: '8px', height: '8px' }} />
-                <span className="kod-heat-cell c3" style={{ width: '8px', height: '8px' }} />
-                <span className="kod-heat-cell c4" style={{ width: '8px', height: '8px' }} />
-                <span>More</span>
-              </div>
-            </div>
-
-            <div className="kod-heatmap-wrap">
-              <div className="kod-heatmap-grid">
-                {heatmapData.map((cell) => (
-                  <div
-                    key={cell.id}
-                    className={`kod-heat-cell ${cell.level > 0 ? `c${cell.level}` : ''}`}
-                    title={`Sample day ${cell.id}: ${cell.count} illustrative problems`}
-                  />
-                ))}
-              </div>
+          <div className="kod-heatmap-wrap">
+            <div className="kod-heatmap-grid">
+              {heatmapData.map((cell) => (
+                <div
+                  key={cell.id}
+                  className={`kod-heat-cell ${cell.level > 0 ? `c${cell.level}` : ''}`}
+                  title={`Sample day ${cell.id}: ${cell.count} illustrative problems`}
+                />
+              ))}
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
-};
+});

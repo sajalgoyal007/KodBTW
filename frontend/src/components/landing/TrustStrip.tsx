@@ -1,4 +1,5 @@
 import React from 'react';
+import { getAccountConnectablePlatforms } from '../../config/platformCapabilities';
 import { ShieldCheck, Activity, BarChart2, Layers } from 'lucide-react';
 
 export const TrustStrip: React.FC = () => {
@@ -31,11 +32,11 @@ export const TrustStrip: React.FC = () => {
           <span style={{ fontSize: '0.72rem', color: 'var(--kod-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
             Platform coverage:
           </span>
-          <span className="kod-trust-badge verified">LeetCode · Live</span>
-          <span className="kod-trust-badge verified">Codeforces · Live</span>
-          <span className="kod-trust-badge">CodeChef · Third-party stats</span>
-          <span className="kod-trust-badge">GeeksForGeeks · Unavailable</span>
-          <span className="kod-trust-badge">HackerRank · Unavailable</span>
+          {getAccountConnectablePlatforms().map((platform) => (
+            <span key={platform.id} className="kod-trust-badge">
+              {platform.displayName}{!platform.liveStatisticsAvailable && ' · link only'}
+            </span>
+          ))}
         </div>
       </div>
     </div>

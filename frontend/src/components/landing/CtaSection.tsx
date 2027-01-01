@@ -55,7 +55,7 @@ export const CtaSection: React.FC = () => {
               <CheckCircle2 size={15} color="var(--kod-accent-emerald)" /> Deterministic Snapshots
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <CheckCircle2 size={15} color="var(--kod-accent-emerald)" /> Zero Ads or Tracking
+              <CheckCircle2 size={15} color="var(--kod-accent-emerald)" /> Ad-free
             </span>
           </div>
         </div>
