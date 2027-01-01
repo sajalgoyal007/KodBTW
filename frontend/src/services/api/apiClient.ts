@@ -90,7 +90,25 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
   };
 
   try {
-    const response = await fetch(url, config);
+    // A sleeping service may return a gateway error before startup finishes.
+    // Cross-origin gateways without CORS headers surface as a network failure.
+    // Only repeat bootstrap reads, within the same cancellation and timeout budget.
+    const canRetry = (config.method ?? 'GET') === 'GET' && (
+      endpoint === '/api/health' || endpoint === '/api/auth/me' ||
+      endpoint.startsWith('/api/public/') || endpoint.startsWith('/api/contests/')
+    );
+    let response: Response | undefined;
+    try {
+      response = await fetch(url, config);
+    } catch (error) {
+      if (!canRetry || controller.signal.aborted || !(error instanceof TypeError)) throw error;
+    }
+    if (!response || (canRetry && [502, 503, 504].includes(response.status))) {
+      void response?.body?.cancel().catch(() => {});
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 1_500));
+      controller.signal.throwIfAborted();
+      response = await fetch(url, config);
+    }
 
     // An unauthenticated login/register request can return 401 for credentials
     // without saying anything about a previously saved bearer token.
