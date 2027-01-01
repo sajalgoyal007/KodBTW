@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { LandingNavbar } from '../components/landing/LandingNavbar';
 import { HeroSection } from '../components/landing/HeroSection';
 import { TrustStrip } from '../components/landing/TrustStrip';
@@ -14,32 +14,47 @@ import { CtaSection } from '../components/landing/CtaSection';
 import { LandingFooter } from '../components/landing/LandingFooter';
 import '../styles/landing.css';
 
-export const LandingPage: React.FC = () => {
-  const [pointerOffset, setPointerOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [spotlightPos, setSpotlightPos] = useState<{ x: number; y: number }>({ x: -1000, y: -1000 });
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
+function InteractiveHero({ spotlight }: { spotlight: React.RefObject<HTMLDivElement> }) {
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
-    // Check if device is coarse pointer (touch device)
-    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
-      setIsTouchDevice(true);
-      return;
+    const motion = window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)');
+    const light = spotlight.current;
+    let frame = 0;
+
+    function move(event: MouseEvent) {
+      if (!motion.matches) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const { clientX: x, clientY: y } = event;
+        if (light) {
+          light.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+          light.style.opacity = '1';
+        }
+        setOffset({ x: 2 * x / window.innerWidth - 1, y: 2 * y / window.innerHeight - 1 });
+      });
     }
 
-    const handleMouseMove = (e: MouseEvent) => {
-      // Calculate normalized offset from center of viewport (-1 to 1)
-      const centerX = window.innerWidth / 2;
-      const centerY = window.innerHeight / 2;
-      const normX = (e.clientX - centerX) / centerX;
-      const normY = (e.clientY - centerY) / centerY;
+    function reset() {
+      cancelAnimationFrame(frame);
+      if (light) light.style.opacity = '0';
+      setOffset({ x: 0, y: 0 });
+    }
 
-      setPointerOffset({ x: normX, y: normY });
-      setSpotlightPos({ x: e.clientX, y: e.clientY });
+    window.addEventListener('mousemove', move, { passive: true });
+    motion.addEventListener('change', reset);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('mousemove', move);
+      motion.removeEventListener('change', reset);
     };
+  }, [spotlight]);
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
+  return <HeroSection pointerOffset={offset} />;
+}
+
+export const LandingPage: React.FC = () => {
+  const spotlight = useRef<HTMLDivElement>(null);
 
   return (
     <div className="kod-landing">
@@ -49,59 +64,26 @@ export const LandingPage: React.FC = () => {
         <div className="kod-glow-orb kod-glow-orb-primary" />
         <div className="kod-glow-orb kod-glow-orb-secondary" />
         <div className="kod-glow-orb kod-glow-orb-tertiary" />
-        
-        {/* Cursor spotlight (Desktop only) */}
-        {!isTouchDevice && (
-          <div
-            className="kod-cursor-spotlight"
-            style={{
-              left: `${spotlightPos.x}px`,
-              top: `${spotlightPos.y}px`,
-              opacity: spotlightPos.x > 0 ? 1 : 0,
-            }}
-          />
-        )}
+        <div ref={spotlight} className="kod-cursor-spotlight" />
       </div>
 
       {/* Main Content Flow */}
       <div className="kod-content">
-        {/* 01. Premium Navigation */}
+        <a className="kod-skip" href="#main-content">Skip to content</a>
         <LandingNavbar />
-
-        {/* 02. Hero Section with 3D Dashboard */}
-        <HeroSection pointerOffset={pointerOffset} />
-
-        {/* 03. Trust & Capability Strip */}
-        <TrustStrip />
-
-        {/* 04. Section 01: The Fragmentation Problem */}
-        <ProblemSection />
-
-        {/* 05. Section 02: Unified Product Showcase */}
-        <ProductShowcaseSection />
-
-        {/* 06. Section 03: Analytics */}
-        <AnalyticsSection />
-
-        {/* 07. Section 04: How It Works */}
-        <HowItWorksSection />
-
-        {/* 08. Section 05: Developer Identity */}
-        <DeveloperIdentitySection />
-
-        {/* 09. Section 06: Command Center Canvas */}
-        <CommandCenterSection />
-
-        {/* 10. Section 07: Genuine Metrics */}
-        <MetricsSection />
-
-        {/* 11. Section 08: Use Cases */}
-        <UseCasesSection />
-
-        {/* 12. Section 09: Final Call to Action */}
-        <CtaSection />
-
-        {/* 13. Minimal Enterprise Footer */}
+        <main id="main-content" tabIndex={-1}>
+          <InteractiveHero spotlight={spotlight} />
+          <TrustStrip />
+          <ProblemSection />
+          <ProductShowcaseSection />
+          <AnalyticsSection />
+          <HowItWorksSection />
+          <DeveloperIdentitySection />
+          <CommandCenterSection />
+          <MetricsSection />
+          <UseCasesSection />
+          <CtaSection />
+        </main>
         <LandingFooter />
       </div>
     </div>
