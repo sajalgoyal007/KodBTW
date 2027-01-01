@@ -597,8 +597,6 @@ table tbody tr:hover { background: var(--color-bg-elevated); }
   .section-heading { align-items: flex-start; flex-direction: column; }
   .landing-preview { gap: 22px; margin-top: 30px; }
   .landing-preview h2 { font-size: 1.55rem; }
-  .kod-landing main { padding-left: 16px !important; padding-right: 16px !important; }
-  .kod-landing table { min-width: 600px; }
   .inline-notice { align-items: flex-start; flex-wrap: wrap; }
   .inline-notice .btn { margin-left: 0; }
 }
