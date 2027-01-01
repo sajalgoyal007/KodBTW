@@ -57,8 +57,10 @@ class LeaderboardSyncServiceTest {
         assertFalse(cache.getRealDataOnly()); assertTrue(cache.getHasMockData());
     }
 
-    @Test void realSourceRequiresRealSuffix() {
+    @Test void realSourceUsesSharedPolicy() {
         assertTrue(LeaderboardSyncService.isRealPlatform(PlatformStats.builder().source("CODEFORCES_REAL").build()));
+        assertTrue(LeaderboardSyncService.isRealPlatform(PlatformStats.builder().source("CODECHEF_THIRD_PARTY").build()));
+        assertFalse(LeaderboardSyncService.isRealPlatform(PlatformStats.builder().source("UNKNOWN_REAL").build()));
         assertFalse(LeaderboardSyncService.isRealPlatform(PlatformStats.builder().source("MOCK").build()));
         assertFalse(LeaderboardSyncService.isRealPlatform(PlatformStats.builder().source("UNSYNCED").build()));
     }
@@ -79,5 +81,26 @@ class LeaderboardSyncServiceTest {
         service.syncAllUsers();
         verify(platformSyncService).syncAllAccounts();
         verify(accounts).findAllDistinctUserIds();
+    }
+
+    @Test void linkOnlyAndUnavailableAccountsDoNotHideRealScores() {
+        User user = new User(); user.setId(1L);
+        PlatformAccount link = new PlatformAccount(); link.setPlatform(Platform.ALGOMASTER);
+        PlatformAccount real = new PlatformAccount(); real.setPlatform(Platform.CODECHEF);
+        PlatformAccount pending = new PlatformAccount(); pending.setPlatform(Platform.ATCODER);
+        when(accounts.findAllByUserId(1L)).thenReturn(List.of(link, pending, real));
+        when(statsService.getPersistedStats(real)).thenReturn(PlatformStats.builder()
+                .source("CODECHEF_THIRD_PARTY").totalProblemsSolved(13).build());
+        when(statsService.getPersistedStats(pending)).thenReturn(PlatformStats.builder().source("UNSYNCED").build());
+        when(users.findById(1L)).thenReturn(Optional.of(user));
+        service.refreshUserCache(1L);
+        verify(statsService, never()).getPersistedStats(link);
+        verify(cacheRepository).save(argThat(row -> row.getRealDataOnly() && row.getTotalSolved() == 13));
+    }
+
+    @Test void lastAccountRemovalClearsRank() {
+        when(accounts.findAllByUserId(1L)).thenReturn(List.of());
+        service.refreshUserCache(1L);
+        verify(cacheRepository).deleteById(1L);
     }
 }
