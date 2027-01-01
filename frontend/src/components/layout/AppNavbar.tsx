@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { Code2, LogOut, LayoutDashboard, BarChart2, Trophy, Terminal, UserCircle, Medal, Menu, X, ChevronDown, CalendarDays } from 'lucide-react';
+import { Code2, LogOut, LayoutDashboard, BarChart2, Trophy, Terminal, UserCircle, Medal, Menu, X, ChevronDown, CalendarDays, BookOpenCheck } from 'lucide-react';
 import { ThemeToggle } from '../common/ThemeToggle';
 
 const navItems = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+  { label: 'Practice log', path: '/dashboard?view=practice', icon: BookOpenCheck },
   { label: 'Analytics', path: '/analytics', icon: BarChart2 },
   { label: 'Contests', path: '/contests', icon: Trophy },
   { label: 'Calendar', path: '/contest-calendar', icon: CalendarDays },
   { label: 'Leaderboard', path: '/leaderboard', icon: Medal },
-  { label: 'Coding Profiles', path: '/coding-profiles', icon: Terminal },
+  { label: 'My profile', path: '/profile', icon: UserCircle },
+  { label: 'Coding profiles', path: '/coding-profiles', icon: Terminal },
 ];
 
 export const AppNavbar: React.FC = () => {
@@ -19,12 +21,20 @@ export const AppNavbar: React.FC = () => {
   const [profileOpen, setProfileOpen] = useState(false);
   const location = useLocation();
 
-  React.useEffect(() => { setMobileOpen(false); setProfileOpen(false); }, [location.pathname]);
+  const current = location.pathname === '/dashboard' && new URLSearchParams(location.search).get('view') === 'practice'
+    ? '/dashboard?view=practice' : location.pathname;
+  React.useEffect(() => { setMobileOpen(false); setProfileOpen(false); }, [current]);
   React.useEffect(() => {
     if (!mobileOpen && !profileOpen) return;
     const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setMobileOpen(false); setProfileOpen(false); } };
+    const dismiss = (event: PointerEvent) => {
+      if (!(event.target instanceof Element)) return;
+      if (!event.target.closest('.profile-menu-wrap')) setProfileOpen(false);
+      if (!event.target.closest('.primary-nav, .mobile-menu-toggle')) setMobileOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
     window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
+    return () => { window.removeEventListener('keydown', close); document.removeEventListener('pointerdown', dismiss); };
   }, [mobileOpen, profileOpen]);
 
   return <header className="app-header">
@@ -33,9 +43,9 @@ export const AppNavbar: React.FC = () => {
         <span className="brand-mark"><Code2 size={19} /></span><span>Kod<span className="brand-accent">BTW</span></span>
       </Link>
       <nav id="primary-navigation" className={`primary-nav ${mobileOpen ? 'is-open' : ''}`} aria-label="Primary navigation">
-        {navItems.map(({ label, path, icon: Icon }) => <NavLink key={path} to={path} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+        {navItems.map(({ label, path, icon: Icon }) => <Link key={path} to={path} aria-current={current===path ? 'page' : undefined} className={`nav-link${current===path ? ' active' : ''}`}>
           <Icon size={16} aria-hidden="true" /><span>{label}</span>
-        </NavLink>)}
+        </Link>)}
       </nav>
       <div className="header-actions">
         <ThemeToggle />
