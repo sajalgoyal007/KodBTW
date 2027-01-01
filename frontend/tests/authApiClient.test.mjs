@@ -282,3 +282,38 @@ test('authentication error messages are safe and preserve useful error categorie
   assert.match(formatAuthApiError(503, 'registration'), /try again later/i);
   assert.doesNotMatch(formatAuthApiError(503, 'registration'), /database|secret|stack|provider/i);
 });
+
+test('startup reads recover once from a gateway or CORS error without replaying writes', async () => {
+  installBrowserGlobals();
+  const delays = [];
+  window.setTimeout = (callback, delay) => {
+    delays.push(delay);
+    return setTimeout(callback, delay === 1500 ? 0 : delay);
+  };
+  try {
+    for (const endpoint of ['/api/health', '/api/auth/me', '/api/contests/calendar', '/api/public/profiles/demo']) {
+      let attempts = 0;
+      globalThis.fetch = async () => {
+        if (++attempts === 1) {
+          if (endpoint === '/api/auth/me') throw new TypeError('Failed to fetch');
+          return new Response(null, { status: 502 });
+        }
+        return Response.json({ status: 'UP' });
+      };
+      assert.deepEqual(await apiClient(endpoint), { status: 'UP' });
+      assert.equal(attempts, 2);
+    }
+    for (const [method, status, count] of [['POST', 502, 1], ['GET', 429, 1], ['GET', 503, 2]]) {
+      let attempts = 0;
+      globalThis.fetch = async () => {
+        attempts++;
+        return Response.json({}, { status });
+      };
+      await assert.rejects(apiClient('/api/health', { method }), e => e.status === status);
+      assert.equal(attempts, count);
+    }
+    assert.equal(delays.filter(ms => ms === 75000).length, 6);
+  } finally {
+    restoreBrowserGlobals();
+  }
+});
