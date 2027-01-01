@@ -41,7 +41,8 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     params,
     headers = {},
     signal: externalSignal,
-    timeoutMs = 15_000,
+    // A sleeping API can take a minute to wake on the first page load.
+    timeoutMs = (options.method ?? 'GET') === 'GET' ? 75_000 : 30_000,
     timeoutMessage,
     auth = true,
     ...customConfig
