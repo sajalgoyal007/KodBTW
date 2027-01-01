@@ -1,3 +1,4 @@
+import { Projects } from './Portfolio';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { AppNavbar } from '../components/layout/AppNavbar';
@@ -439,6 +440,7 @@ export const ProfilePage: React.FC = () => {
         )}
 
         {!loading && !error && !isInitialSetup && (
+          <><Projects key={profile?.githubUrl} url={profile?.githubUrl || null}/>
           <section className="profile-more-section" aria-label="Analytics and data availability">
             <Link to="/analytics" className="card profile-analytics-link">
               <span className="profile-analytics-icon" aria-hidden="true"><TrendingUp size={20} /></span>
@@ -452,7 +454,7 @@ export const ProfilePage: React.FC = () => {
               <h2>Recent activity</h2>
               <p>Submission-level activity is not available from the current platform sources. Rating snapshots are available in Analytics, and deterministic data-backed milestones appear with your coding profiles.</p>
             </div>
-          </section>
+          </section></>
         )}
       </main>
 

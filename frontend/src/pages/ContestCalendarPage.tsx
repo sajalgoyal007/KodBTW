@@ -1,3 +1,4 @@
+import { calendarLink } from './Progress';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, RefreshCw, Trophy } from 'lucide-react';
@@ -89,6 +90,7 @@ export const ContestCalendarPage: React.FC = () => {
           </div>
 
           <div className="contest-calendar-topbar-actions">
+            <button className="btn btn-secondary" disabled={!visibleContests.length} onClick={()=>calendarLink(visibleContests)} title="Export filtered events with 15 minute reminders">Export .ics</button>
             <Link to="/contests" className="btn btn-secondary contest-calendar-back-link">
               <Trophy size={14} aria-hidden="true" />
               <span>My Contest Stats</span>

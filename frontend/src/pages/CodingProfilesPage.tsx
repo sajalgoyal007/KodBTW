@@ -170,7 +170,7 @@ export const CodingProfilesPage: React.FC = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
-              Coding Platforms
+              Coding profiles
             </h1>
             <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9375rem', marginTop: '0.25rem' }}>
               Add your handles and review which platforms provide live statistics. Handles are self-reported and unverified.
@@ -194,6 +194,7 @@ export const CodingProfilesPage: React.FC = () => {
           </div>
         </div>
 
+        <p className="kb-tip">Code360, HackerEarth and InterviewBit may not expose stats publicly. You can still link your profile. AlgoMaster supports links only.</p>
         {/* Loading Skeletons */}
         {loading && accounts.length === 0 && (
           <div
@@ -287,10 +288,11 @@ export const CodingProfilesPage: React.FC = () => {
                       {linked ? <span className="platform-account-identity">Connected · @{linked.username}</span> : 'Not connected'}
                     </div>
                     <div style={{ marginTop: '0.25rem', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>
-                      {availabilityLabel}
+                      {['CODE360','HACKEREARTH','INTERVIEWBIT'].includes(platform) && !linked?.lastSuccessAt
+                        ? 'Public link · limited sync' : availabilityLabel}
                     </div>
                     <div style={{ marginTop: '0.25rem', color: 'var(--color-text-muted)', fontSize: '0.7rem', lineHeight: 1.45 }}>
-                      {capability.sourceDescription}
+                      {linked?.syncStatus === 'FAILED' ? (linked.lastSyncErrorMessage || 'Sync unavailable. Retry later.') : capability.sourceDescription}
                     </div>
                     {linked?.lastSuccessAt && <div style={{ marginTop: '0.2rem', color: 'var(--color-text-muted)', fontSize: '0.6875rem' }}>Last successful sync · {formatDate(linked.lastSuccessAt)}</div>}
                     <button

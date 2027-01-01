@@ -1,3 +1,4 @@
+import { Projects, SaveCard } from './Portfolio';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { usePublicProfile } from '../hooks/usePublicProfile';
@@ -26,7 +27,7 @@ import {
 export const PublicProfilePage: React.FC = () => {
   const { username } = useParams<{ username: string }>();
   const { data, loading, error, notFound, refetch } = usePublicProfile(username);
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -214,8 +215,6 @@ export const PublicProfilePage: React.FC = () => {
       || platform.sourceStatus === 'LINK_ONLY'
       || isVerifiedStatsSource(platform.source)
   );
-  const isOwnProfile = isAuthenticated && (user?.email && data.displayName === user.name);
-
   return (
     <div
       style={{
@@ -241,7 +240,7 @@ export const PublicProfilePage: React.FC = () => {
           style={{
             maxWidth: '1200px',
             margin: '0 auto',
-            padding: '0.875rem 1.5rem',
+            padding: '0.875rem clamp(12px, 4vw, 24px)', flexWrap: 'wrap', gap: '0.75rem',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -333,37 +332,15 @@ export const PublicProfilePage: React.FC = () => {
         </div>
       </header>
 
-      {/* Own Profile Banner */}
-      {isOwnProfile && (
-        <div
-          style={{
-            background: 'var(--color-info-soft)',
-            borderBottom: '1px solid var(--color-info-border)',
-            padding: '0.625rem 1.5rem',
-            textAlign: 'center',
-            fontSize: '0.8125rem',
-            color: 'var(--color-info)',
-          }}
-        >
-          Viewing your public profile. Other developers see this exact page.{' '}
-          <Link
-            to="/profile"
-            style={{ color: 'var(--color-info)', textDecoration: 'underline', fontWeight: 600, marginLeft: '0.375rem' }}
-          >
-            Edit Profile
-          </Link>
-        </div>
-      )}
-
       {/* Main Body */}
-      <main style={{ flex: 1, maxWidth: '1200px', margin: '0 auto', width: '100%', padding: '2rem 1.5rem' }}>
+      <main style={{ flex: 1, maxWidth: '1200px', margin: '0 auto', width: '100%', padding: '2rem clamp(12px, 4vw, 24px)', overflowWrap: 'anywhere' }}>
         {/* Header Profile Card */}
         <section
           style={{
             background: 'var(--color-bg-card, var(--color-bg-card))',
             border: '1px solid var(--color-border, var(--color-border-subtle))',
             borderRadius: '16px',
-            padding: '2rem',
+            padding: 'clamp(16px, 5vw, 32px)',
             marginBottom: '1.5rem',
             boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
           }}
@@ -444,6 +421,7 @@ export const PublicProfilePage: React.FC = () => {
 
             {/* Social Links & Share */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
+              <SaveCard data={data} />
               {socialLinks.githubUrl && (
                 <a
                   href={socialLinks.githubUrl}
@@ -546,6 +524,8 @@ export const PublicProfilePage: React.FC = () => {
             )}
           </div>
         </section>
+
+        <Projects key={socialLinks.githubUrl} url={socialLinks.githubUrl}/>
 
         {/* Unified Metrics Ribbon */}
         <section
@@ -657,7 +637,7 @@ export const PublicProfilePage: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
                 gap: '1rem',
               }}
             >

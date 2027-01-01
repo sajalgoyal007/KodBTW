@@ -1,5 +1,8 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { OverviewHeader, Progress } from './Progress';
+import { Practice } from './Practice';
+import './workspace.css';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDashboard } from '../hooks/useDashboard';
 import { AppNavbar } from '../components/layout/AppNavbar';
 import { MetricCard } from '../components/dashboard/MetricCard';
@@ -11,6 +14,11 @@ import { getDashboardDisplayState, hasAvailablePlatformStats, hasPartialPlatform
 import { AlertCircle, CheckCircle2, Flame, Layers, PlusCircle, RefreshCw, Trophy } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
+  const [query] = useSearchParams();
+  return query.get('view') === 'practice' ? <Practice /> : <Dashboard />;
+};
+
+function Dashboard() {
   const navigate = useNavigate();
   const { stats, analytics, accounts, accountsLoaded, accountsLoadError, loading, error, refetch, refreshAccount, refreshingAccountId, refreshFeedback } = useDashboard();
 
@@ -52,6 +60,7 @@ export const DashboardPage: React.FC = () => {
     <div className="dashboard-page">
       <AppNavbar />
       <main className="dashboard-main" aria-label="Dashboard" aria-busy={loading}>
+        <OverviewHeader />
         {loading && (
           <div className="dashboard-loading" role="status" aria-live="polite">
             <span className="sr-only">Loading your dashboard</span>
@@ -72,7 +81,7 @@ export const DashboardPage: React.FC = () => {
           <section className="card dashboard-state dashboard-state-error" role="alert">
             <span className="dashboard-state-icon"><AlertCircle size={25} aria-hidden="true" /></span>
             <div>
-              <h1>Unable to load your dashboard</h1>
+              <h2>Unable to load your dashboard</h2>
               <p>{error}</p>
             </div>
             <button onClick={() => void refetch()} className="btn btn-primary"><RefreshCw size={16} aria-hidden="true" /> Retry</button>
@@ -87,7 +96,7 @@ export const DashboardPage: React.FC = () => {
           <section className="card dashboard-state dashboard-state-empty">
             <span className="dashboard-state-icon"><Layers size={27} aria-hidden="true" /></span>
             <div>
-              <h1>No coding profiles yet</h1>
+              <h2>No coding profiles yet</h2>
               <p>Connect a platform profile to bring your coding progress together. Only statistics the source provides will appear here.</p>
             </div>
             <button className="btn btn-primary" onClick={() => navigate('/coding-profiles')}><PlusCircle size={18} aria-hidden="true" /> Connect a profile</button>
@@ -97,7 +106,7 @@ export const DashboardPage: React.FC = () => {
         {displayState === 'accounts-unconfirmed' && !loading && (
           <section className="card dashboard-state" role="status">
             <span className="dashboard-state-icon"><Layers size={25} aria-hidden="true" /></span>
-            <div><h1>{error ? 'Your profile list could not be confirmed' : 'Checking your connected profiles'}</h1><p>{error ?? 'Your profile list has not finished loading yet.'}</p></div>
+            <div><h2>{error ? 'Your profile list could not be confirmed' : 'Checking your connected profiles'}</h2><p>{error ?? 'Your profile list has not finished loading yet.'}</p></div>
             <button className="btn btn-secondary" onClick={() => void refetch()}><RefreshCw size={16} aria-hidden="true" /> Retry</button>
           </section>
         )}
@@ -106,7 +115,7 @@ export const DashboardPage: React.FC = () => {
           <section className="card dashboard-state dashboard-state-unavailable" role="status">
             <span className="dashboard-state-icon"><AlertCircle size={25} aria-hidden="true" /></span>
             <div>
-              <h1>Profiles connected; statistics unavailable</h1>
+              <h2>Profiles connected; statistics unavailable</h2>
               <p>Your connected accounts are still here. One or more sources may not provide live statistics yet, or the first sync has not completed. No missing metric is treated as zero.</p>
             </div>
             <div className="dashboard-state-actions">
@@ -121,20 +130,21 @@ export const DashboardPage: React.FC = () => {
             <section className="dashboard-section" aria-labelledby="dashboard-overview-title">
               <div className="dashboard-section-heading">
                 <div>
-                  <h1 id="dashboard-overview-title">Your coding overview</h1>
-                  <p>A clear view of the progress your connected platforms report.</p>
+                  <h2 id="dashboard-overview-title">Overview</h2>
+
                 </div>
                 <span className="badge badge-muted"><CheckCircle2 size={13} aria-hidden="true" />{overview.connectedPlatformsCount} connected profile{overview.connectedPlatformsCount !== 1 ? 's' : ''}</span>
               </div>
               <div className="dashboard-metrics-grid">
-                <MetricCard title="Total platform solves" value={overview.totalProblemsSolved} subtitle="The same problem may count on more than one platform." icon={<CheckCircle2 size={20} />} accentColor="var(--color-primary)" />
-                <MetricCard title="Contest participations" value={overview.contestsParticipated} subtitle="Reported across connected platforms" icon={<Trophy size={20} />} accentColor="var(--color-chart-2)" />
-                <MetricCard title="Current streak" value={overview.currentStreak !== null ? `${overview.currentStreak} days` : null} subtitle="Active daily solving streak" icon={<Flame size={20} />} accentColor="var(--color-primary)" />
-                <MetricCard title="Longest streak" value={overview.longestStreak !== null ? `${overview.longestStreak} days` : null} subtitle="All-time personal record" icon={<Flame size={20} />} accentColor="var(--color-warning)" />
+                <MetricCard title="Problems solved" value={overview.totalProblemsSolved} subtitle="Across platforms, including overlaps" icon={<CheckCircle2 size={20} />} accentColor="var(--color-primary)" />
+                <MetricCard title="Contests" value={overview.contestsParticipated} subtitle="Reported participations" icon={<Trophy size={20} />} accentColor="var(--color-chart-2)" />
+                <MetricCard title="Current streak" value={overview.currentStreak !== null ? `${overview.currentStreak} days` : null} subtitle="Highest reported streak" icon={<Flame size={20} />} accentColor="var(--color-primary)" />
+                <MetricCard title="Longest streak" value={overview.longestStreak !== null ? `${overview.longestStreak} days` : null} subtitle="Best reported record" icon={<Flame size={20} />} accentColor="var(--color-warning)" />
                 <MetricCard title="Platforms" value={overview.connectedPlatformsCount} subtitle="Connected coding profiles" icon={<Layers size={20} />} accentColor="var(--color-success)" />
               </div>
             </section>
 
+            <Progress />
             {partialStats && <p className="dashboard-data-note">A dash means a platform has not supplied that metric; it does not mean zero. Totals include only values the connected sources reported.</p>}
 
             {analytics && (
@@ -162,6 +172,7 @@ export const DashboardPage: React.FC = () => {
             <div className="dashboard-platform-grid">{platformCards}</div>
           </section>
         )}
+        {!loading && (displayState === 'connected-unavailable' || displayState === 'no-accounts') && <Progress />}
       </main>
     </div>
   );
