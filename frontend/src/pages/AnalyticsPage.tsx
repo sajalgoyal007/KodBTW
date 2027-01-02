@@ -1,264 +1,180 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronDown, RefreshCw } from 'lucide-react';
 import { AppNavbar } from '../components/layout/AppNavbar';
 import { useAnalytics } from '../hooks/useAnalytics';
-import { DifficultyDistributionCard } from '../components/analytics/DifficultyDistributionCard';
-import { PlatformDifficultyTable } from '../components/analytics/PlatformDifficultyTable';
-import { PlatformShareCard } from '../components/analytics/PlatformShareCard';
-import { PlatformStandingTable } from '../components/analytics/PlatformStandingTable';
-import { StreakComparisonCard } from '../components/analytics/StreakComparisonCard';
+import { getPlatformCapability } from '../config/platformCapabilities';
+import { getPlatformStatsSourceLabel } from '../utils/platformStatsSource';
 import { DashboardHistorySection } from '../components/analytics/DashboardHistorySection';
 import { DashboardInsightsSection } from '../components/analytics/DashboardInsightsSection';
 import { ActivityContestIntelligenceSection } from '../components/analytics/ActivityContestIntelligenceSection';
-import { ContestSummary } from '../components/dashboard/ContestSummary';
-import { getAnalyticsMetricAvailability, getAnalyticsPageState } from '../utils/analyticsPresentation';
-import {
-  RefreshCw,
-  Layers,
-  AlertCircle,
-  PlusCircle,
-  TrendingUp,
-} from 'lucide-react';
+import './studio.css';
 
-export const AnalyticsPage: React.FC = () => {
-  const navigate = useNavigate();
-  const { data, loading, error, refetch } = useAnalytics();
-
-  const difficulty = data?.difficulty;
-  const platformComparison = data?.platformComparison || [];
-  const contests = data?.contests || null;
-  const { hasProfiles, hasSolvedMetrics, hasRatingMetrics, hasStreakMetrics, hasContestMetrics } =
-    getAnalyticsMetricAvailability(platformComparison, difficulty, contests);
-  const hasMetrics = hasSolvedMetrics || hasRatingMetrics || hasStreakMetrics || hasContestMetrics;
-  const viewState = getAnalyticsPageState({ loading, error, hasData: data !== null, hasMetrics });
-
+const name = (id: string) => getPlatformCapability(id)?.displayName ?? id;
+const num = (n: number | null | undefined) => n?.toLocaleString() ?? '—';
+type Slice = { label: string; count: number | null; color: string };
+function Distribution({ title, rows, total }: { title: string; rows: Slice[]; total: number | null }) {
+  const sum = rows.reduce((v, r) => v + (r.count ?? 0), 0);
   return (
-    <div className="analytics-page">
-      <AppNavbar />
-
-      <main className="analytics-main">
-        {/* Top Header */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '1rem',
-          }}
-        >
-          <div>
-            <div className="analytics-title-row">
-              <h1>
-                Analytics & Insights
-              </h1>
-              {data && (
-                <div className="badge badge-primary">
-                  <TrendingUp size={12} />
-                  <span>{platformComparison.length} Profile{platformComparison.length === 1 ? '' : 's'} compared</span>
-                </div>
-              )}
-            </div>
-            <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9375rem', marginTop: '0.25rem' }}>
-              Deep comparative metrics, difficulty distributions, and competitive standings
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <button
-              onClick={() => refetch()}
-              disabled={loading}
-              className="btn btn-secondary"
-              style={{ padding: '0.5rem 0.875rem', fontSize: '0.8125rem' }}
-              title="Refresh Analytics"
-            >
-              <RefreshCw size={14} className={loading ? 'spinner' : ''} />
-              <span>Refresh</span>
-            </button>
-          </div>
+    <section className="st-panel">
+      <div className="st-row">
+        <h2>{title}</h2>
+        <b>{num(total)}</b>
+      </div>
+      {sum > 0 && (
+        <div className="st-stack">
+          {rows.map((r) => (
+            <i key={r.label} style={{ background: r.color, flex: r.count ?? 0 }} />
+          ))}
         </div>
-
-        {/* Loading Skeletons */}
-        {viewState === 'loading' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-            {/* Row 1 Skeletons */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-                gap: '1.5rem',
-              }}
-            >
-              <div className="card skeleton" style={{ height: '260px' }} />
-              <div className="card skeleton" style={{ height: '260px' }} />
-            </div>
-
-            {/* Row 2 Skeleton */}
-            <div className="card skeleton" style={{ height: '220px' }} />
-
-            {/* Row 3 Skeletons */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-                gap: '1.5rem',
-              }}
-            >
-              <div className="card skeleton" style={{ height: '260px' }} />
-              <div className="card skeleton" style={{ height: '260px' }} />
-            </div>
-
-            {/* Row 4 Skeleton */}
-            <div className="card skeleton" style={{ height: '240px' }} />
-          </div>
-        )}
-
-        {/* Error State */}
-        {viewState === 'error' && error && (
-          <div
-            className="card"
-            style={{
-              padding: '2.5rem',
-              textAlign: 'center',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '1rem',
-              borderColor: 'var(--color-error-border)',
-              backgroundColor: 'var(--color-error-soft)',
+      )}
+      {rows.map((r) => (
+        <div className="st-slice" key={r.label}>
+          <i style={{ background: r.color }} />
+          {r.label}
+          <b>{num(r.count)}</b>
+          <small>
+            {r.count != null && sum > 0 && sum === total ? ((100 * r.count) / sum).toFixed(1) + '%' : '—'}
+          </small>
+        </div>
+      ))}
+    </section>
+  );
+}
+export function AnalyticsPage() {
+  const { data, error, loading, refetch } = useAnalytics();
+  const [revision, refresh] = useState(0);
+  const [insights, expand] = useState(false);
+  const [activity, show] = useState(false);
+  const d = data?.difficulty;
+  const list = data?.platformComparison ?? [];
+  const total = d?.totalProblemsSolved ?? null;
+  const levels: Slice[] = [
+    { label: 'Easy', count: d?.easy.count ?? null, color: '#239c7b' },
+    { label: 'Medium', count: d?.medium.count ?? null, color: '#e3a33e' },
+    { label: 'Hard', count: d?.hard.count ?? null, color: '#d65f75' },
+  ];
+  const known = levels.reduce((n, r) => n + (r.count ?? 0), 0);
+  if (total != null && total > known)
+    levels.push({ label: 'Unclassified', count: total - known, color: '#8899ae' });
+  return (
+    <div className="analytics-page studio">
+      <AppNavbar />
+      <main>
+        <div className="st-row">
+          <h1>Analytics</h1>
+          <button
+            disabled={loading}
+            onClick={() => {
+              void refetch();
+              refresh((v) => v + 1);
             }}
           >
-            <div
-              style={{
-                width: '48px',
-                height: '48px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--color-error-soft)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--color-error)',
-              }}
-            >
-              <AlertCircle size={28} />
-            </div>
-            <div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.375rem' }}>
-                Unable to Load Analytics
-              </h3>
-              <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9375rem', maxWidth: '480px' }}>
-                {error}
-              </p>
-            </div>
-            <button
-              onClick={() => refetch()}
-              className="btn btn-primary"
-              style={{ marginTop: '0.5rem' }}
-            >
-              <RefreshCw size={16} /> Retry
-            </button>
-          </div>
+            <RefreshCw size={16} className={loading ? 'st-spin' : ''} />
+            {loading ? 'Updating…' : 'Refresh'}
+          </button>
+        </div>
+        {error && (
+          <p role="alert">
+            {error} {data && 'Showing saved metrics.'}
+          </p>
         )}
-
-        {/* Empty State */}
-        {viewState === 'empty' && (
-          <div
-            className="card"
-            style={{
-              padding: '4rem 2rem',
-              textAlign: 'center',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '1.25rem',
-              maxWidth: '560px',
-              margin: '2rem auto',
-            }}
-          >
-            <div
-              style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: 'var(--radius-lg)',
-                backgroundColor: 'var(--color-primary-soft)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--color-primary)',
-              }}
-            >
-              <Layers size={28} />
-            </div>
-            <div>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>
-                No Analytics Available
-              </h2>
-              <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9375rem', lineHeight: 1.5 }}>
-                {hasProfiles
-                  ? 'Your connected profiles do not have comparable statistics available yet. Review their sync status in Coding Profiles and try again after a supported sync.'
-                  : 'Connect your competitive programming accounts to unlock difficulty breakdowns, platform shares, and cross-platform performance comparisons.'}
-              </p>
-            </div>
-            <button
-              onClick={() => navigate('/coding-profiles')}
-              className="btn btn-primary"
-              style={{ padding: '0.75rem 1.5rem', fontSize: '0.9375rem' }}
-            >
-              <PlusCircle size={18} /> {hasProfiles ? 'View Coding Profiles' : 'Connect Platforms'}
-            </button>
-          </div>
-        )}
-
-        {/* Analytics Content */}
-        {data && viewState !== 'empty' && viewState !== 'loading' && (
-          <>
-            {viewState === 'refreshing' && (
-              <p className="analytics-data-notice" role="status" aria-live="polite">Updating analytics. Your last loaded results remain visible until the refresh finishes.</p>
-            )}
-            {viewState === 'stale-error' && error && (
-              <div className="analytics-data-notice analytics-data-notice--error" role="alert">
-                <span>{error} Showing the last loaded results.</span>
-                <button type="button" className="btn btn-secondary" onClick={() => void refetch()}>Retry</button>
+        <DashboardHistorySection revision={revision} />
+        {data &&
+          (!list.length ? (
+            <p>
+              Connect a <Link to="/coding-profiles">coding profile</Link> to compare platforms.
+            </p>
+          ) : (
+            <>
+              <div className="st-pair">
+                <Distribution title="Difficulty" total={total} rows={levels} />
+                <Distribution
+                  title="Platform share"
+                  total={total}
+                  rows={list.map((r, i) => ({
+                    label: name(r.platform),
+                    count: r.totalSolved,
+                    color: ['#1b9b80', '#538be2', '#cb8a24', '#ab7ed6', '#dc6577'][i % 5],
+                  }))}
+                />
               </div>
-            )}
-            {/* Row 1: Difficulty Distribution + Platform Problem Share */}
-            {hasSolvedMetrics && <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-                gap: '1.5rem',
-              }}
-            >
-              <DifficultyDistributionCard difficulty={difficulty || null} />
-              <PlatformShareCard platformComparison={platformComparison} />
-            </div>}
-
-            {/* Row 2: Platform Difficulty Breakdown Table */}
-            {difficulty?.platformBreakdown?.length && (
-              <PlatformDifficultyTable platformBreakdown={difficulty.platformBreakdown} />
-            )}
-
-            {/* Row 3: Contest Summary + Streak Comparison */}
-            {(hasContestMetrics || hasStreakMetrics) && <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-                gap: '1.5rem',
-              }}
-            >
-              {hasContestMetrics && <ContestSummary contests={contests} />}
-              {hasStreakMetrics && <StreakComparisonCard platformComparison={platformComparison} />}
-            </div>}
-
-            {/* Row 4: Comprehensive Platform Standing Table */}
-            {platformComparison.length > 0 && <PlatformStandingTable platformComparison={platformComparison} />}
-          </>
-        )}
-
-        <DashboardInsightsSection />
-        <DashboardHistorySection />
-        <ActivityContestIntelligenceSection />
+              <section className="st-panel">
+                <div className="st-row">
+                  <h2>Platform comparison</h2>
+                  <small>Contest entries · {num(data.contests?.totalContests)}</small>
+                </div>
+                <div className="st-scroll" role="region" aria-label="Platform statistics" tabIndex={0}>
+                  <table>
+                    <thead>
+                      <tr>
+                        {[
+                          'Platform',
+                          'Solved',
+                          'Rating',
+                          'Rank',
+                          'Contests',
+                          'Streak',
+                          'Best streak',
+                          'Easy',
+                          'Medium',
+                          'Hard',
+                          'Source',
+                        ].map((t) => (
+                          <th scope="col" key={t}>
+                            {t}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {list.map((r) => {
+                        const levels = d?.platformBreakdown.find((l) => l.platform === r.platform);
+                        return (
+                          <tr key={r.platform}>
+                            <th scope="row">
+                              {name(r.platform)}
+                              <small>@{r.username}</small>
+                            </th>
+                            {[
+                              r.totalSolved,
+                              r.rating,
+                              r.rank,
+                              r.contestsParticipated,
+                              r.currentStreak,
+                              r.longestStreak,
+                              levels?.easy,
+                              levels?.medium,
+                              levels?.hard,
+                            ].map((n, i) => (
+                              <td key={i}>{num(n)}</td>
+                            ))}
+                            <td>{getPlatformStatsSourceLabel(r.source)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <small>Streaks are in days. A dash means the platform did not report a value.</small>
+              </section>
+            </>
+          ))}
+        <details className="st-details" onToggle={(e) => expand(e.currentTarget.open)}>
+          <summary>
+            Advanced insights
+            <ChevronDown size={16} />
+          </summary>
+          {insights && <DashboardInsightsSection key={revision} />}
+        </details>
+        <details className="st-details" onToggle={(e) => show(e.currentTarget.open)}>
+          <summary>
+            Activity &amp; contest history
+            <ChevronDown size={16} />
+          </summary>
+          {activity && <ActivityContestIntelligenceSection key={revision} />}
+        </details>
       </main>
     </div>
   );
-};
+}
