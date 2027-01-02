@@ -19,7 +19,7 @@ export function isVerifiedStatsSource(source: string | null | undefined): boolea
 
 export function getUnsupportedStatsMessage(platform: string | null | undefined): string | null {
   return platform?.toUpperCase() === 'CODEFORCES'
-    ? 'The current Codeforces integration does not provide solved counts or difficulty breakdowns.'
+    ? 'Each accepted contest problem counts once. Codeforces does not group solves by easy, medium and hard.'
     : null;
 }
 
@@ -85,7 +85,7 @@ export function getDashboardRefreshFeedback(
       && (!sourceAvailable || !hasMetric)) {
     return {
       success: false,
-      message: 'Sync completed, but no Codeforces statistics are currently available. The current integration does not provide solved counts or difficulty breakdowns.',
+      message: 'Sync completed, but no Codeforces statistics are currently available. Try refreshing your submissions and ratings later.',
     };
   }
 
