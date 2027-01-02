@@ -295,7 +295,7 @@ export const RegisterPage: React.FC = () => {
                       id="name"
                       type="text"
                       className="form-input"
-                      placeholder="Aarav Sharma"
+                      placeholder="Your full name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       autoComplete="name"
@@ -312,7 +312,7 @@ export const RegisterPage: React.FC = () => {
                       id="email"
                       type="email"
                       className="form-input"
-                      placeholder="developer@example.com"
+                      placeholder="Your email address"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       autoComplete="email"

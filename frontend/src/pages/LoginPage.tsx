@@ -35,7 +35,9 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
+  const requested = (location.state as {from?:{pathname?:string,search?:string}}|null)?.from
+  const from = requested?.pathname && /^\/[a-z0-9_\/-]+$/i.test(requested.pathname)&&!requested.pathname.startsWith('//')?
+  requested.pathname+(requested.search?.startsWith('?')?requested.search:''):'/dashboard';
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -232,7 +234,7 @@ export const LoginPage: React.FC = () => {
                 id="email"
                 type="email"
                 className="form-input"
-                placeholder="developer@example.com"
+                placeholder="Your email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
