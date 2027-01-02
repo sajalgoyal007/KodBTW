@@ -89,6 +89,32 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
   const selectedPlatform = getPlatformOption(platform);
   const isLinkOnly = platform === 'ALGOMASTER';
 
+  const home = new URL(selectedPlatform.profilePlaceholder).origin + (platform === 'CODE360' ? '/code360/profile' : '/');
+  const changeIdentity = (value: string) => {
+    setUsername(value);
+    setProfileUrl('');
+    setFieldErrors({});
+    const input = value.trim();
+    if (!input.includes('/')) return;
+    try {
+      const link = new URL(/^https?:\/\//i.test(input) ? input : 'https://' + input);
+      const target = new URL(selectedPlatform.profilePlaceholder);
+      const host = (url: URL) => url.hostname.replace(/^www\./,'');
+      if (host(link) !== host(target) || link.username || link.password || link.port) throw Error();
+      const path = link.pathname.replace(/\/+$/, '');
+      const prefix = target.pathname.split('username')[0];
+      let handle = path.startsWith(prefix) ? path.slice(prefix.length) : '';
+      if (platform === 'GEEKSFORGEEKS') handle = path.match(/^\/(?:user|profile)\/([^/]+)$/)?.[1] || '';
+      if (platform === 'ALGOMASTER') handle = path.match(/^\/(?:profile|u)\/([^/]+)$/)?.[1] || '';
+      if ((platform === 'LEETCODE' || platform === 'HACKERRANK') && /^\/[\w.-]+$/.test(path) && !/^\/(profile|u|problems|contest|dashboard|practice|login|explore|discuss|submissions)$/.test(path)) handle = path.slice(1);
+      if (!/^[a-zA-Z0-9_.-]{1,100}$/.test(handle) || /^\.{1,2}$/.test(handle)) throw Error();
+      setUsername(handle);
+      setProfileUrl(target.origin + path);
+    } catch {
+      setFieldErrors({username:'Paste a public ' + selectedPlatform.label + ' profile link or enter your handle.'});
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isLoading || submittingRef.current) return;
@@ -97,6 +123,7 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
 
     const errors = validatePlatformAccountForm({ username, profileUrl }, platform);
 
+    if (/[\s/:?#]/.test(username.trim())) errors.username = 'Check the profile link or enter your handle.';
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -208,7 +235,7 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
               id="platform-account-platform"
               className="form-input"
               value={platform}
-              onChange={(e) => setPlatform(e.target.value as PlatformType)}
+              onChange={(e) => { setPlatform(e.target.value as PlatformType); changeIdentity(''); }}
               disabled={isEdit || isLoading}
               aria-invalid={Boolean(fieldErrors.platform)}
               aria-describedby={fieldErrors.platform ? 'platform-account-platform-error' : undefined}
@@ -227,18 +254,22 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
             {fieldErrors.platform && <div id="platform-account-platform-error" className="form-error" role="alert">{fieldErrors.platform}</div>}
           </div>
 
+          <div className="kb-row" style={{marginBottom:14}}>
+            <a className="kb-link" target="_blank" rel="noopener noreferrer" href={home}>Open {selectedPlatform.label} ↗</a>
+            <small>Copy the public link from your profile.</small>
+          </div>
           {/* Username */}
           <div className="form-group">
-            <label className="form-label" htmlFor="platform-account-username">Handle / Username *</label>
+            <label className="form-label" htmlFor="platform-account-username">Handle or profile link *</label>
             <input
               id="platform-account-username"
               type="text"
               className="form-input"
-              placeholder={selectedPlatform.handlePlaceholder}
+              placeholder={selectedPlatform.profilePlaceholder}
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => changeIdentity(e.target.value)}
               disabled={isLoading}
-              maxLength={100}
+              maxLength={500}
               required
               aria-invalid={Boolean(fieldErrors.username)}
               aria-describedby={fieldErrors.username ? 'platform-account-username-error' : undefined}
@@ -257,7 +288,11 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
               className="form-input"
               placeholder={selectedPlatform.profilePlaceholder}
               value={profileUrl}
-              onChange={(e) => setProfileUrl(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (!username.trim() && value.includes('/')) changeIdentity(value);
+                else setProfileUrl(value);
+              }}
               disabled={isLoading}
               maxLength={500}
               aria-invalid={Boolean(fieldErrors.profileUrl)}
