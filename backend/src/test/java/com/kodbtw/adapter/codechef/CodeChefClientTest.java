@@ -152,4 +152,40 @@ class CodeChefClientTest {
         org.junit.jupiter.api.Assertions.assertNotNull(cause);
         mockServer.verify();
     }
+
+    @Test
+    void readsOnlyTheOverallCounterIncludingAnExplicitZero() {
+        for (int value : new int[]{16, 0}) {
+            mockServer.expect(requestTo("https://www.codechef.com/users/chef_user"))
+                    .andRespond(withSuccess("""
+                            <title>chef_user | CodeChef User Profile</title>
+                            <div class="contest-participated-count">No. of Contests Participated: 90</div>
+                            <section id="rating-graph-section-all">
+                              <div class="contest-participated-count">
+                                No. of Contests Participated: <b>%d</b>
+                              </div>
+                            </section>
+                            """.formatted(value), MediaType.TEXT_HTML));
+        }
+        assertEquals(16, client.fetchContestCount("chef_user").orElseThrow());
+        assertEquals(0, client.fetchContestCount("chef_user").orElseThrow());
+        mockServer.verify();
+    }
+
+    @Test
+    void missingInvalidMismatchedOrRateLimitedCountsStayUnknown() {
+        String url = "https://www.codechef.com/users/chef_user";
+        String page = """
+                <title>%s | CodeChef</title><section id="rating-graph-section-all">
+                <div class="contest-participated-count">No. of Contests Participated: %s</div></section>
+                """;
+        mockServer.expect(requestTo(url)).andRespond(withSuccess(page.formatted("other", "16"), MediaType.TEXT_HTML));
+        mockServer.expect(requestTo(url)).andRespond(withSuccess(page.formatted("chef_user", "-1"), MediaType.TEXT_HTML));
+        mockServer.expect(requestTo(url)).andRespond(withSuccess("<title>Sign in</title>", MediaType.TEXT_HTML));
+        mockServer.expect(requestTo(url)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+        for (int i = 0; i < 4; i++) {
+            assertEquals(java.util.Optional.empty(), client.fetchContestCount("chef_user"));
+        }
+        mockServer.verify();
+    }
 }
