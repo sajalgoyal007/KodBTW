@@ -1,282 +1,95 @@
-import React, { useMemo } from 'react';
-import {
-  TrendingUp,
-  Flame,
-  Trophy,
-  Activity,
-  Layers,
-  Terminal,
-} from 'lucide-react';
-
-interface HeroDashboardVisualProps {
-  pointerOffset?: { x: number; y: number };
+import { formatContestDuration } from '../../utils/contestCalendarMonth';
+import { useEffect, useState } from 'react';
+import { CalendarDays, ArrowUpRight, RefreshCw } from 'lucide-react';
+import { useUpcomingContests } from '../../hooks/useUpcomingContests';
+import { CommandCenterSection } from './CommandCenterSection';
+function relative(ms: number) {
+  const min = Math.max(1, Math.ceil(ms / 60000));
+  if (min < 60) return min + 'm';
+  if (min < 1440) return Math.floor(min / 60) + 'h ' + (min % 60) + 'm';
+  return Math.floor(min / 1440) + 'd ' + (Math.floor(min / 60) % 24) + 'h';
 }
-
-export const HeroDashboardVisual: React.FC<HeroDashboardVisualProps> = ({ pointerOffset }) => {
-
-  // 3D perspective tilt calculated from pointer offset
-  const tiltStyle = useMemo(() => {
-    if (!pointerOffset) return {};
-    const tiltX = (pointerOffset.y * -6).toFixed(2);
-    const tiltY = (pointerOffset.x * 6).toFixed(2);
-    return {
-      transform: `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`,
-    };
-  }, [pointerOffset]);
-
-  return (
-    <div className="kod-hero-visual-wrap">
-      <div className="kod-hero-dashboard-frame" style={tiltStyle}>
-        <DashboardPreview />
-      </div>
-    </div>
-  );
-};
-
-// The sample charts do not change as the frame follows the pointer.
-const DashboardPreview = React.memo(function DashboardPreview() {
-  // Deterministic illustrative values for the static product preview.
-  const heatmapData = useMemo(() => {
-    const cells = [];
-    for (let i = 0; i < 52 * 7; i++) {
-      // Create a natural distribution of activity with occasional high streak days
-      const rand = Math.sin(i * 0.3) * 0.5 + Math.cos(i * 0.1) * 0.5;
-      let level = 0;
-      if (rand > 0.6) level = 4;
-      else if (rand > 0.3) level = 3;
-      else if (rand > 0.0) level = 2;
-      else if (rand > -0.3) level = 1;
-      cells.push({ id: i, level, count: level * 3 });
-    }
-    return cells;
+export function HeroDashboardVisual() {
+  const { loading, error, response, refetch } = useUpcomingContests(24);
+  const [now, tick] = useState(Date.now);
+  const [selected, select] = useState('');
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 30000);
+    return () => clearInterval(timer);
   }, []);
-
+  const events = (response?.contests ?? [])
+    .filter((e) => Date.parse(e.endTimeUtc) > now)
+    .sort((a, b) => Date.parse(a.startTimeUtc) - Date.parse(b.startTimeUtc))
+    .slice(0, 4);
+  const current = events.find((e) => e.id === selected) ?? events[0];
+  const diff = current ? Date.parse(current.startTimeUtc) - now : 0;
+  const date = new Intl.DateTimeFormat(undefined, {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  });
   return (
-    <>
-      {/* Top Window Bar */}
-      <div className="kod-dashboard-topbar">
-        <div className="kod-window-controls">
-          <span className="kod-window-dot close" />
-          <span className="kod-window-dot min" />
-          <span className="kod-window-dot max" />
+    <section id="schedule" className="kd-agenda" aria-label="Upcoming contests">
+      <div className="kd-agenda-top">
+        <svg viewBox="0 0 500 240" preserveAspectRatio="none" aria-hidden="true">
+          {Array.from({ length: 27 }, (_, i) => (
+            <path
+              key={i}
+              d={
+                'M 0 ' +
+                (265 - i * 3) +
+                ' Q 275 ' +
+                (300 - i * 6) +
+                ' 360 ' +
+                (154 + i * 2) +
+                ' T 550 ' +
+                (12 + i * 6)
+              }
+            />
+          ))}
+        </svg>
+        <div className="kd-between">
+          <span>
+            <CalendarDays size={17} /> Contest schedule
+          </span>
+          <button
+            title="Refresh schedule"
+            aria-label="Refresh schedule"
+            onClick={() => void refetch()}
+            disabled={loading}
+          >
+            <RefreshCw size={16} />
+          </button>
         </div>
-
-        <div className="kod-dashboard-url-pill">
-          <span className="kod-url-domain">kodbtw.vercel.app/u/</span>
-          <span className="kod-url-path">sample-developer</span>
-        </div>
-
-        <div className="kod-dashboard-status-tag">
-          <span>ILLUSTRATIVE DEMO · SAMPLE DATA</span>
-        </div>
+        {current ? (
+          <div aria-live="polite">
+            <div className="kd-label">
+              {current.platformDisplayName} · {diff > 0 ? 'Starts in ' + relative(diff) : 'In progress'}
+            </div>
+            <h2>
+              {current.contestUrl ? (
+                <a href={current.contestUrl} target="_blank" rel="noreferrer">
+                  {current.title} <ArrowUpRight size={24} />
+                </a>
+              ) : (
+                current.title
+              )}
+            </h2>
+            <time dateTime={current.startTimeUtc}>
+              {date.format(new Date(current.startTimeUtc))} · {formatContestDuration(current.durationSeconds)}
+            </time>
+          </div>
+        ) : (
+          <div role="status">
+            <h2>{loading ? 'Loading contests…' : error ? 'Schedule unavailable' : 'No upcoming contests'}</h2>
+            <p>{loading ? 'Checking the latest schedule.' : 'Refresh to check for new events.'}</p>
+          </div>
+        )}
       </div>
-
-      {/* Dashboard Body Content */}
-      <div className="kod-dashboard-body">
-        {/* Developer Profile Header Strip */}
-        <div className="kod-dash-profile-row">
-          <div className="kod-dash-dev-info">
-            <div className="kod-dev-avatar">SD</div>
-            <div className="kod-dev-names">
-              <h2>
-                Sample Developer
-              </h2>
-              <p>Example profile · sample statistics</p>
-            </div>
-          </div>
-
-          <div className="kod-dash-platform-badges">
-            <span className="kod-platform-pill" title="Illustrative sample data">
-              LeetCode · sample
-            </span>
-            <span className="kod-platform-pill" title="Illustrative sample data">
-              Codeforces · sample
-            </span>
-            <span className="kod-platform-pill" title="Illustrative sample data">
-              CodeChef · sample
-            </span>
-            <span className="kod-platform-pill" title="Illustrative sample data">
-              HackerRank · sample
-            </span>
-          </div>
-        </div>
-
-        {/* Metric Cards Grid */}
-        <div className="kod-dash-metrics-grid">
-          <div className="kod-dash-metric-card">
-              <span className="kod-metric-label">Sample Total Solved</span>
-            <span className="kod-metric-number">1,482</span>
-            <span className="kod-metric-subtext">
-              <TrendingUp size={13} />
-              +18 this week
-            </span>
-          </div>
-
-          <div className="kod-dash-metric-card">
-              <span className="kod-metric-label">Sample Contest Rating</span>
-            <span className="kod-metric-number">2,185</span>
-            <span className="kod-metric-subtext">
-              <Trophy size={13} />
-              Knight (Top 1.8%)
-            </span>
-          </div>
-
-          <div className="kod-dash-metric-card">
-              <span className="kod-metric-label">Sample Streak</span>
-            <span className="kod-metric-number">42 Days</span>
-            <span className="kod-metric-subtext" style={{ color: 'var(--kod-accent-amber)' }}>
-              <Flame size={13} />
-              Personal Best: 94d
-            </span>
-          </div>
-
-          <div className="kod-dash-metric-card">
-              <span className="kod-metric-label">Example Snapshot</span>
-            <span className="kod-metric-number">Demo</span>
-            <span className="kod-metric-subtext" style={{ color: 'var(--kod-accent-emerald)' }}>
-              <Activity size={13} />
-              Illustrative, not live data
-            </span>
-          </div>
-        </div>
-
-        {/* Middle Split: Rating Trajectory & Difficulty Breakdown */}
-        <div className="kod-dash-middle-split">
-          {/* Rating Trajectory Chart */}
-          <div className="kod-dash-panel">
-            <div className="kod-panel-header">
-              <div className="kod-panel-title">
-                <Activity size={16} color="var(--kod-accent-cyan)" />
-                <span>Contest Rating Progression</span>
-              </div>
-              <span className="kod-panel-tag">ILLUSTRATIVE TREND</span>
-            </div>
-
-            <div className="kod-chart-container">
-              <svg viewBox="0 0 500 130" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--color-chart-2)" stopOpacity="0.2" />
-                    <stop offset="100%" stopColor="var(--color-chart-2)" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
-
-                {/* Horizontal Guide Lines */}
-                <line x1="0" y1="20" x2="500" y2="20" stroke="var(--kod-border-hairline)" strokeDasharray="4 4" />
-                <line x1="0" y1="60" x2="500" y2="60" stroke="var(--kod-border-hairline)" strokeDasharray="4 4" />
-                <line x1="0" y1="100" x2="500" y2="100" stroke="var(--kod-border-hairline)" strokeDasharray="4 4" />
-
-                {/* Area fill */}
-                <path
-                  d="M 10 110 Q 70 95, 120 85 T 220 70 T 320 40 T 420 30 T 490 20 L 490 120 L 10 120 Z"
-                  fill="url(#chartGradient)"
-                />
-
-                {/* Rating Line */}
-                <path
-                  d="M 10 110 Q 70 95, 120 85 T 220 70 T 320 40 T 420 30 T 490 20"
-                  fill="none"
-                  stroke="var(--color-chart-2)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-
-                {/* Key milestone dots */}
-                <circle cx="120" cy="85" r="3.5" fill="var(--kod-bg-card)" stroke="var(--color-chart-2)" strokeWidth="2" />
-                <circle cx="220" cy="70" r="3.5" fill="var(--kod-bg-card)" stroke="var(--color-chart-2)" strokeWidth="2" />
-                <circle cx="320" cy="40" r="3.5" fill="var(--kod-bg-card)" stroke="var(--color-chart-2)" strokeWidth="2" />
-                <circle cx="490" cy="20" r="4.5" fill="var(--color-chart-2)" stroke="var(--kod-bg-card)" strokeWidth="2" />
-              </svg>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--kod-text-muted)', fontFamily: 'var(--font-mono)' }}>
-              <span>MAY: 1,820</span>
-              <span>JUL: 1,940</span>
-              <span>SEP: 2,050</span>
-              <span style={{ color: 'var(--kod-accent-cyan)', fontWeight: 600 }}>CURRENT: 2,185</span>
-            </div>
-          </div>
-
-          {/* Difficulty Breakdown */}
-          <div className="kod-dash-panel">
-            <div className="kod-panel-header">
-              <div className="kod-panel-title">
-                <Layers size={16} color="var(--kod-accent-violet-light)" />
-                <span>Difficulty Breakdown</span>
-              </div>
-              <span className="kod-panel-tag">1,482 TOTAL</span>
-            </div>
-
-            <div className="kod-difficulty-bars">
-              <div className="kod-diff-row kod-diff-easy">
-                <div className="kod-diff-header">
-                  <span style={{ color: 'var(--kod-accent-emerald)', fontWeight: 600 }}>Easy</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--kod-text-secondary)' }}>512 / 820 (62%)</span>
-                </div>
-                <div className="kod-diff-bar-track">
-                  <div className="kod-diff-bar-fill" style={{ width: '62%' }} />
-                </div>
-              </div>
-
-              <div className="kod-diff-row kod-diff-medium">
-                <div className="kod-diff-header">
-                  <span style={{ color: 'var(--kod-accent-amber)', fontWeight: 600 }}>Medium</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--kod-text-secondary)' }}>728 / 1,740 (42%)</span>
-                </div>
-                <div className="kod-diff-bar-track">
-                  <div className="kod-diff-bar-fill" style={{ width: '42%' }} />
-                </div>
-              </div>
-
-              <div className="kod-diff-row kod-diff-hard">
-                <div className="kod-diff-header">
-                  <span style={{ color: 'var(--kod-accent-rose)', fontWeight: 600 }}>Hard</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--kod-text-secondary)' }}>242 / 730 (33%)</span>
-                </div>
-                <div className="kod-diff-bar-track">
-                  <div className="kod-diff-bar-fill" style={{ width: '33%' }} />
-                </div>
-              </div>
-            </div>
-
-            <div style={{ marginTop: 'auto', paddingTop: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--kod-text-muted)' }}>
-              <span>Sample values</span>
-              <span style={{ color: 'var(--kod-text-secondary)', fontFamily: 'var(--font-mono)' }}>Not account history</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Unified Contribution Heatmap */}
-        <div className="kod-dash-panel" style={{ padding: '1rem 1.25rem' }}>
-          <div className="kod-panel-header" style={{ marginBottom: '0.5rem' }}>
-            <div className="kod-panel-title" style={{ fontSize: '0.8rem' }}>
-              <Terminal size={14} color="var(--kod-accent-cyan)" />
-              <span>Illustrative activity pattern · sample values</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.68rem', color: 'var(--kod-text-muted)' }}>
-              <span>Less</span>
-              <span className="kod-heat-cell" style={{ width: '8px', height: '8px' }} />
-              <span className="kod-heat-cell c1" style={{ width: '8px', height: '8px' }} />
-              <span className="kod-heat-cell c2" style={{ width: '8px', height: '8px' }} />
-              <span className="kod-heat-cell c3" style={{ width: '8px', height: '8px' }} />
-              <span className="kod-heat-cell c4" style={{ width: '8px', height: '8px' }} />
-              <span>More</span>
-            </div>
-          </div>
-
-          <div className="kod-heatmap-wrap">
-            <div className="kod-heatmap-grid">
-              {heatmapData.map((cell) => (
-                <div
-                  key={cell.id}
-                  className={`kod-heat-cell ${cell.level > 0 ? `c${cell.level}` : ''}`}
-                  title={`Sample day ${cell.id}: ${cell.count} illustrative problems`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+      {current && <CommandCenterSection events={events} active={current.id} select={select} />}
+      {error && current && <small role="status">Refresh failed. Showing the last loaded schedule.</small>}
+    </section>
   );
-});
+}

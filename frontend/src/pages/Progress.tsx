@@ -1,3 +1,4 @@
+import { formatContestDuration } from '../utils/contestCalendarMonth';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarPlus, ArrowUpRight, Activity, CalendarDays, ExternalLink } from 'lucide-react';
@@ -6,7 +7,7 @@ import { useUpcomingContests } from '../hooks/useUpcomingContests';
 import { useAuth } from '../hooks/useAuth';
 import { useProfile } from '../hooks/useProfile';
 import type { ContestMonthEvent } from '../types/contestCalendarMonth';
-import { GoalCard } from './Practice';
+import { platformName, number } from './Workspace';
 
 function ActivityGrid() {
   const [range, setRange] = useState<'90d' | '1y'>('90d');
@@ -43,12 +44,40 @@ function ActivityGrid() {
         <button className="btn btn-secondary" onClick={refetch}>
           Retry history
         </button>
+      ) : !points.size ? (
+        <div className="ws-baseline">
+          {data?.snapshotDates.length ? (
+            <>
+              <p>Starting point · {data.snapshotDates[data.snapshotDates.length - 1]}</p>
+              <div>
+                {data.platforms.map((p) => {
+                  const last = p.points
+                    .slice()
+                    .reverse()
+                    .find((d) => d.totalSolved != null);
+                  return (
+                    last && (
+                      <span key={p.platform}>
+                        {platformName(p.platform)} <b>{number(last.totalSolved)}</b>
+                      </span>
+                    )
+                  );
+                })}
+              </div>
+              <p>Daily changes appear after the next comparable sync.</p>
+            </>
+          ) : (
+            <p>No solve history in this range yet.</p>
+          )}
+        </div>
       ) : (
         <>
           <div
             className="kb-chart"
             role="img"
-            aria-label={points.size + ' days with comparable snapshots. Darker squares indicate more new solves.'}
+            aria-label={
+              points.size + ' days with comparable snapshots. Darker squares indicate more new solves.'
+            }
           >
             {Array.from({ length: days + padding }, (_, i) => {
               if (i < padding) return <i key={i} style={{ visibility: 'hidden' }} />;
@@ -128,7 +157,9 @@ export function OverviewHeader() {
     <div className="kb-row kb-welcome">
       <div>
         <span className="kb-kicker">
-          {new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
+          {new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(
+            new Date(),
+          )}
         </span>
         <h1>Welcome back, {(profile?.displayName || user?.name || 'coder').trim().split(/\s+/)[0]}</h1>
       </div>
@@ -151,70 +182,69 @@ export function Progress() {
   const { response, loading, error, refetch } = useUpcomingContests(3);
   return (
     <>
-      <div className="kb-columns">
+      <div className="ws-timeline">
         <ActivityGrid />
-        <GoalCard />
-      </div>
-      <section className="kb-panel">
-        <div className="kb-row">
-          <h2>
-            <CalendarDays size={18} /> Contest agenda
-          </h2>
-          <Link className="kb-link" to="/contest-calendar">
-            Full calendar →
-          </Link>
-        </div>
-        {loading ? (
-          <p role="status">Loading schedule…</p>
-        ) : error ? (
-          <button className="btn btn-secondary" onClick={refetch}>
-            Retry schedule
-          </button>
-        ) : !response?.contests.length ? (
-          <p>No upcoming contests in the current feed.</p>
-        ) : (
-          response.contests.map((event) => (
-            <div key={event.id} className="kb-item kb-row">
-              <div className="kb-aside">
-                <div className="kb-date">
-                  {new Date(event.startTimeUtc).toLocaleDateString('en-GB', {
-                    day: '2-digit',
-                    month: 'short',
-                    timeZone: 'Asia/Kolkata',
-                  })}
-                </div>
-                <div>
-                  <strong>{event.title}</strong>
-                  <p>
-                    {event.platformDisplayName} ·{' '}
-                    {new Date(event.startTimeUtc).toLocaleTimeString('en-IN', {
-                      hour: 'numeric',
-                      minute: '2-digit',
+        <section className="kb-panel ws-agenda">
+          <div className="kb-row">
+            <h2>
+              <CalendarDays size={18} /> Contest agenda
+            </h2>
+            <Link className="kb-link" to="/contest-calendar">
+              Full calendar →
+            </Link>
+          </div>
+          {loading ? (
+            <p role="status">Loading schedule…</p>
+          ) : error ? (
+            <button className="btn btn-secondary" onClick={refetch}>
+              Retry schedule
+            </button>
+          ) : !response?.contests.length ? (
+            <p>No upcoming contests in the current feed.</p>
+          ) : (
+            response.contests.slice(0, 3).map((event) => (
+              <div key={event.id} className="kb-item kb-row">
+                <div className="kb-aside">
+                  <div className="kb-date">
+                    {new Date(event.startTimeUtc).toLocaleDateString('en-GB', {
+                      day: '2-digit',
+                      month: 'short',
                       timeZone: 'Asia/Kolkata',
-                    })}{' '}
-                    IST · {Math.round(event.durationSeconds / 60)} min
-                  </p>
+                    })}
+                  </div>
+                  <div>
+                    <strong>{event.title}</strong>
+                    <p>
+                      {event.platformDisplayName} ·{' '}
+                      {new Date(event.startTimeUtc).toLocaleTimeString('en-IN', {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Kolkata',
+                      })}{' '}
+                      IST · {formatContestDuration(event.durationSeconds)}
+                    </p>
+                  </div>
+                </div>
+                <div className="kb-actions">
+                  <button
+                    className="icon-button"
+                    aria-label={'Add to calendar with a 15 minute reminder: ' + event.title}
+                    title="Add to calendar (.ics)"
+                    onClick={() => calendarLink([event])}
+                  >
+                    <CalendarPlus size={17} />
+                  </button>
+                  {/^https?:\/\//i.test(event.contestUrl) && (
+                    <a className="btn btn-secondary" target="_blank" rel="noreferrer" href={event.contestUrl}>
+                      View <ExternalLink size={14} />
+                    </a>
+                  )}
                 </div>
               </div>
-              <div className="kb-actions">
-                <button
-                  className="icon-button"
-                  aria-label={'Add to calendar with a 15 minute reminder: ' + event.title}
-                  title="Add to calendar (.ics)"
-                  onClick={() => calendarLink([event])}
-                >
-                  <CalendarPlus size={17} />
-                </button>
-                {/^https?:\/\//i.test(event.contestUrl) && (
-                  <a className="btn btn-secondary" target="_blank" rel="noreferrer" href={event.contestUrl}>
-                    View <ExternalLink size={14} />
-                  </a>
-                )}
-              </div>
-            </div>
-          ))
-        )}
-      </section>
+            ))
+          )}
+        </section>
+      </div>
     </>
   );
 }

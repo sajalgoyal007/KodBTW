@@ -1,6 +1,6 @@
-import { recommend } from './recommend';
+import { recommend, type Question } from './recommend';
 import type { DashboardStatsResponse } from '../types/dashboard';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { BookOpenCheck, Plus, Trash2, Pencil, Target, Search, Bookmark, Check, Download } from 'lucide-react';
 import { GitHubPractice } from './GitHubPractice';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -443,7 +443,36 @@ export function Recommendations({ stats }: { stats?: DashboardStatsResponse | nu
   const [index, move] = useState(0);
   const [notice, notify] = useState('');
   const rating = stats?.platforms.find((p) => p.platform === 'CODEFORCES')?.rating ?? null;
-  const pool = recommend(stats?.overview, rows, site, rating);
+  const [catalog, setCatalog] = useState<Question[] | null>(null);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch('/practice-catalog.json', { signal: ctrl.signal })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then((data) => {
+        if (!Array.isArray(data)) throw Error();
+        const verified = data.filter(
+          (p) =>
+            typeof p?.title === 'string' &&
+            typeof p.tags === 'string' &&
+            ((p.site === 'LeetCode' && /^https:\/\/leetcode\.com\/problems\/[a-z0-9-]+\/$/.test(p.url)) ||
+              (p.site === 'Codeforces' &&
+                /^https:\/\/codeforces\.com\/problemset\/problem\/\d+\/[A-Z]\d?$/.test(p.url))),
+        );
+        if (!ctrl.signal.aborted) setCatalog(verified);
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setCatalog([]);
+      });
+    return () => ctrl.abort();
+  }, [attempt]);
+  const pool = useMemo(
+    () => recommend(stats?.overview, rows, site, rating, catalog ?? []),
+    [stats, rows, site, rating, catalog],
+  );
   const item = pool[index % pool.length];
   return (
     <section className="kb-panel kb-picks">
@@ -453,7 +482,7 @@ export function Recommendations({ stats }: { stats?: DashboardStatsResponse | nu
           Recommended for you
         </h2>
         <div className="kb-tabs">
-          {['All', 'LeetCode', 'Codeforces'].map((k) => (
+          {['All', ...new Set(catalog?.map((q) => q.site))].map((k) => (
             <button
               key={k}
               aria-pressed={site === k}
@@ -468,14 +497,26 @@ export function Recommendations({ stats }: { stats?: DashboardStatsResponse | nu
           ))}
         </div>
       </div>
-      {item ? (
+      {!catalog ? (
+        <p role="status">Finding practice problems…</p>
+      ) : !catalog.length ? (
+        <button
+          className="btn btn-secondary"
+          onClick={() => {
+            setCatalog(null);
+            retry((v) => v + 1);
+          }}
+        >
+          Retry suggestions
+        </button>
+      ) : item ? (
         <>
           <div className="kb-row">
             <div>
               <span className="kb-kicker">
                 {item.site} · {item.rating ?? item.level} · {item.tags}
               </span>
-              <h3>{item.title}</h3>
+              <h3 aria-live="polite">{item.title}</h3>
               <p>{item.reason}</p>
             </div>
             <div className="kb-actions">
@@ -516,10 +557,7 @@ export function Recommendations({ stats }: { stats?: DashboardStatsResponse | nu
               </button>
             </div>
           </div>
-          <small>
-            Suggestions use your synced totals and this browser’s practice log. External solve history may be
-            incomplete.
-          </small>
+          <small>Excludes your practice log. You may have solved it elsewhere.</small>
         </>
       ) : (
         <p>No more suggestions in this selection.</p>

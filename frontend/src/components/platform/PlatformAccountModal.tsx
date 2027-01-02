@@ -1,3 +1,4 @@
+import { getAccountConnectablePlatforms } from '../../config/platformCapabilities';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { PlatformAccountResponse, PlatformAccountRequest, PlatformType } from '../../types/platform';
 import { ApiError } from '../../services/api/apiClient';
@@ -15,18 +16,11 @@ interface PlatformAccountModalProps {
   onSubmit: (data: PlatformAccountRequest) => Promise<void>;
 }
 
-const PLATFORM_OPTIONS: { value: PlatformType; label: string; handlePlaceholder: string; profilePlaceholder: string }[] = [
-  { value: 'LEETCODE', label: 'LeetCode', handlePlaceholder: 'e.g. tourist, neal_wu', profilePlaceholder: 'https://leetcode.com/u/username/' },
-  { value: 'CODEFORCES', label: 'Codeforces', handlePlaceholder: 'e.g. tourist, neal_wu', profilePlaceholder: 'https://codeforces.com/profile/username' },
-  { value: 'CODECHEF', label: 'CodeChef', handlePlaceholder: 'e.g. gennady.korotkevich', profilePlaceholder: 'https://www.codechef.com/users/username' },
-  { value: 'ATCODER', label: 'AtCoder', handlePlaceholder: 'e.g. tourist, chokudai', profilePlaceholder: 'https://atcoder.jp/users/username' },
-  { value: 'GEEKSFORGEEKS', label: 'GeeksforGeeks', handlePlaceholder: 'e.g. your-gfg-handle', profilePlaceholder: 'https://www.geeksforgeeks.org/profile/username' },
-  { value: 'CODE360', label: 'Code360 (CodeStudio)', handlePlaceholder: 'e.g. your-code360-handle', profilePlaceholder: 'https://www.naukri.com/code360/profile/username' },
-  { value: 'HACKERRANK', label: 'HackerRank', handlePlaceholder: 'e.g. your-hackerrank-handle', profilePlaceholder: 'https://www.hackerrank.com/profile/username' },
-  { value: 'INTERVIEWBIT', label: 'InterviewBit', handlePlaceholder: 'e.g. your-interviewbit-handle', profilePlaceholder: 'https://www.interviewbit.com/profile/username/' },
-  { value: 'HACKEREARTH', label: 'HackerEarth', handlePlaceholder: 'e.g. your-hackerearth-handle', profilePlaceholder: 'https://www.hackerearth.com/@username' },
-  { value: 'ALGOMASTER', label: 'AlgoMaster (link-only)', handlePlaceholder: 'e.g. your-algomaster-name', profilePlaceholder: 'https://algomaster.io/profile/...' },
-];
+const PLATFORM_OPTIONS = getAccountConnectablePlatforms().map(p => ({
+  value: p.accountPlatform,
+  label: p.displayName + (p.synchronizationEnabled ? '' : ' (link only)'),
+  profilePlaceholder: p.profileUrlFor?.('username') ?? 'https://algomaster.io/profile/username',
+}));
 
 const getPlatformOption = (value: PlatformType) =>
   PLATFORM_OPTIONS.find((option) => option.value === value) ?? PLATFORM_OPTIONS[0];
@@ -43,7 +37,7 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   const isEdit = !!initialAccount;
 
-  const [platform, setPlatform] = useState<PlatformType>('LEETCODE');
+  const [platform, setPlatform] = useState<PlatformType>(PLATFORM_OPTIONS[0].value);
   const [username, setUsername] = useState<string>('');
   const [profileUrl, setProfileUrl] = useState<string>('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -63,7 +57,7 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
       const available = preferredPlatform && !existingPlatforms.includes(preferredPlatform)
         ? preferredPlatform
         : PLATFORM_OPTIONS.find((p) => !existingPlatforms.includes(p.value))?.value;
-      setPlatform(available || 'LEETCODE');
+      setPlatform(available || PLATFORM_OPTIONS[0].value);
       setUsername('');
       setProfileUrl('');
     }
@@ -83,6 +77,35 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
   }, [fieldErrors]);
 
   useDialogAccessibility(isOpen, closeIfIdle, dialogRef);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+    // The mobile keyboard may resize only the visual viewport.
+    const viewport = window.visualViewport;
+    let frame = 0;
+    const reveal = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (field instanceof HTMLInputElement && dialog.contains(field)) {
+          field.scrollIntoView({block:'center', behavior:'instant'});
+        }
+      });
+    };
+    const resize = () => {
+      dialog.style.maxHeight = 'calc(' + (viewport?.height ?? window.innerHeight) + 'px - 2rem)';
+      reveal();
+    };
+    resize();
+    viewport?.addEventListener('resize', resize);
+    dialog.addEventListener('focusin', reveal);
+    return () => {
+      viewport?.removeEventListener('resize', resize);
+      dialog.removeEventListener('focusin', reveal);
+      cancelAnimationFrame(frame);
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -206,7 +229,7 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
               <Layers size={18} />
             </div>
             <h3 id="platform-account-dialog-title" style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-              {isEdit ? 'Edit Platform Account' : 'Connect Platform Account'}
+              {isEdit ? 'Edit profile link' : 'Connect a profile'}
             </h3>
           </div>
           <button
@@ -265,7 +288,7 @@ export const PlatformAccountModal: React.FC<PlatformAccountModalProps> = ({
               id="platform-account-username"
               type="text"
               className="form-input"
-              placeholder={selectedPlatform.profilePlaceholder}
+              placeholder="Your handle or profile link"
               value={username}
               onChange={(e) => changeIdentity(e.target.value)}
               disabled={isLoading}

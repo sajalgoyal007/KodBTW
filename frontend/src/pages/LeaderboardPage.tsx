@@ -59,7 +59,9 @@ function OriginalView() {
   }
   function toggle(r: LeaderboardEntry) {
     compare((old) =>
-      old.some((x) => x.userId === r.userId) ? old.filter((x) => x.userId !== r.userId) : [...old.slice(-1), r],
+      old.some((x) => x.userId === r.userId)
+        ? old.filter((x) => x.userId !== r.userId)
+        : [...old.slice(-1), r],
     );
   }
   const last = board?.lastSyncedAt;
@@ -73,17 +75,21 @@ function OriginalView() {
             <h1>Leaderboard</h1>
             <p>Compare coding progress across connected profiles.</p>
           </div>
-          <Link className="btn btn-primary" to="?view=solves">Question rankings by region &amp; platform</Link>
-          <button
-            className="btn btn-secondary"
-            disabled={loading}
-            onClick={() => {
-              compare([]);
-              void refetch();
-            }}
-          >
-            <RefreshCw size={15} /> Refresh
-          </button>
+          <div className="kb-actions">
+            <Link className="btn btn-primary" to="?view=solves">
+              Regional &amp; platform rankings
+            </Link>
+            <button
+              className="btn btn-secondary"
+              disabled={loading}
+              onClick={() => {
+                compare([]);
+                void refetch();
+              }}
+            >
+              <RefreshCw size={15} className={loading ? 'st-spin' : ''} /> Refresh
+            </button>
+          </div>
         </div>
         {!error && !loading && (
           <>
@@ -106,8 +112,8 @@ function OriginalView() {
             </section>
             {!mine && (
               <div className="kb-tip">
-                No rank available. <Link to="/coding-profiles">Check your connections</Link> and sync a profile
-                that reports statistics.
+                No rank available. <Link to="/coding-profiles">Check your connections</Link> and sync a
+                profile that reports statistics.
               </div>
             )}
           </>
@@ -115,14 +121,14 @@ function OriginalView() {
         <details className="kb-panel kb-details">
           <summary>How are ranks calculated?</summary>
           <p>
-            Score = easy × 1 + medium × 3 + hard × 6. Sources without difficulty data add no score. Equal scores
-            are ordered by solves, then account ID. Your rank cards always use the score order and the exact
-            college on your profile.
+            Score = easy × 1 + medium × 3 + hard × 6. Sources without difficulty data add no score. Equal
+            scores are ordered by solves, then account ID. Your rank cards always use the score order and the
+            exact college on your profile.
           </p>
           <p>
             College search matches part of a name. Positions in the table follow the current sort. Solves can
-            overlap across platforms and ratings use different scales. Handles are self-reported. Only supported
-            snapshots count, and link-only accounts add no points.
+            overlap across platforms and ratings use different scales. Handles are self-reported. Only
+            supported snapshots count, and link-only accounts add no points.
           </p>
         </details>
         <section className="kb-panel kb-board">
@@ -158,7 +164,11 @@ function OriginalView() {
                 </button>
               )}
               {!college && mine?.college && (
-                <button type="button" className="btn btn-secondary" onClick={() => filter(mine.college || '')}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => filter(mine.college || '')}
+                >
                   My college
                 </button>
               )}

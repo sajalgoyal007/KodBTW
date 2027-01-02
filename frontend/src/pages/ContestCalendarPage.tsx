@@ -21,7 +21,7 @@ import {
 export const ContestCalendarPage: React.FC = () => {
   const [params] = useSearchParams();
   return params.get('view') === 'solves' ? <Community /> : <OriginalView />;
-}
+};
 
 function OriginalView() {
   const initialMonth = useMemo(() => getCurrentMonth(), []);
@@ -42,6 +42,7 @@ function OriginalView() {
     () => filterContestsByPlatform(allContests, selectedPlatforms),
     [allContests, selectedPlatforms],
   );
+  const activeCount = new Set(visibleContests.map((c) => c.platform)).size;
   const contestsByDate = useMemo(() => groupContestsByDate(visibleContests), [visibleContests]);
 
   const goToPreviousMonth = () => {
@@ -63,9 +64,9 @@ function OriginalView() {
   };
 
   const togglePlatform = (code: string) => {
-    setSelectedPlatforms((current) => (
-      current.includes(code) ? current.filter((item) => item !== code) : [...current, code]
-    ));
+    setSelectedPlatforms((current) =>
+      current.includes(code) ? current.filter((item) => item !== code) : [...current, code],
+    );
   };
 
   const selectedDayContests = selectedDay ? (contestsByDate.get(selectedDay) ?? []) : [];
@@ -91,24 +92,28 @@ function OriginalView() {
               )}
             </div>
             <p className="contest-calendar-page-subtitle">
-              Codeforces, LeetCode, CodeChef, AtCoder, GFG, Code360, HackerRank and HackerEarth
-              contests, shown in India Standard Time (IST).
+              {activeCount > 0 && activeCount + ' active platform' + (activeCount === 1 ? '' : 's') + ' · '}
+              India Standard Time (IST)
             </p>
           </div>
 
           <div className="contest-calendar-topbar-actions">
-            <Link className="btn btn-primary" to="?view=solves">Solve calendar</Link>
-            <button className="btn btn-secondary" disabled={!visibleContests.length} onClick={()=>calendarLink(visibleContests)} title="Export filtered events with 15 minute reminders">Export .ics</button>
+            <Link className="btn btn-primary" to="?view=solves">
+              Solve calendar
+            </Link>
+            <button
+              className="btn btn-secondary"
+              disabled={!visibleContests.length}
+              onClick={() => calendarLink(visibleContests)}
+              title="Export filtered events with 15 minute reminders"
+            >
+              Export .ics
+            </button>
             <Link to="/contests" className="btn btn-secondary contest-calendar-back-link">
               <Trophy size={14} aria-hidden="true" />
               <span>My Contest Stats</span>
             </Link>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => refetch()}
-              disabled={loading}
-            >
+            <button type="button" className="btn btn-secondary" onClick={() => refetch()} disabled={loading}>
               <RefreshCw size={14} className={loading ? 'spinner' : ''} aria-hidden="true" />
               <span>Refresh</span>
             </button>
@@ -218,4 +223,4 @@ function OriginalView() {
       )}
     </div>
   );
-};
+}

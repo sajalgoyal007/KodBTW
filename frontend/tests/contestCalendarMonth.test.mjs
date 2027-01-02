@@ -225,6 +225,8 @@ test('formatContestDateTime renders an exact IST date and time', () => {
 });
 
 test('formatContestDuration renders hours and minutes', () => {
+  assert.equal(formatContestDuration(86400), '1d');
+  assert.equal(formatContestDuration(39539 * 60), '27d 10h 59m');
   assert.equal(formatContestDuration(7200), '2h 00m');
   assert.equal(formatContestDuration(9000), '2h 30m');
   assert.equal(formatContestDuration(2700), '45m');
