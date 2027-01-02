@@ -1,7 +1,8 @@
 package com.kodbtw.adapter.hackerearth;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kodbtw.adapter.hackerearth.dto.HackerEarthStats;
-import com.kodbtw.adapter.support.ProfileMetricParser;
 import com.kodbtw.exception.PlatformApiException;
 import com.kodbtw.exception.ResourceNotFoundException;
 import org.springframework.http.HttpHeaders;
@@ -12,28 +13,28 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.io.IOException;
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Pattern;
 
-/**
- * Client for public HackerEarth profile pages ({@code https://www.hackerearth.com/@handle}).
- *
- * <p>HackerEarth does not publish a documented public statistics API. This client extracts a
- * small set of known numeric fields and fails safely when the profile is private, blocked, or
- * has changed shape.
- */
+/** Reads published contests from the public rating graph. Badge points are not a contest rating. */
 @Component
 public class HackerEarthClientImpl implements HackerEarthClient {
 
-    private static final String PROFILE_URL = "https://www.hackerearth.com/@{handle}";
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final Pattern DATA = Pattern.compile("\\bvar\\s+dataset\\s*=\\s*\\[");
+    private static final String PROFILE_URL = "https://www.hackerearth.com/ratings/AJAX/rating-graph/{handle}/";
     private static final String USER_AGENT = "KodBTW/1.0 (coding-profile statistics; contact via project repository)";
-    private static final String HANDLE_PATTERN = "[A-Za-z0-9_.-]{1,50}";
+    private static final String HANDLE_PATTERN = "(?!\\.{1,2}$)[A-Za-z0-9_.-]{1,50}";
 
     private final RestClient restClient;
 
     public HackerEarthClientImpl() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(5));
-        factory.setReadTimeout(Duration.ofSeconds(5));
+        factory.setConnectTimeout(Duration.ofSeconds(9));
+        factory.setReadTimeout(Duration.ofSeconds(9));
         this.restClient = RestClient.builder()
                 .requestFactory(factory)
                 .defaultHeader(HttpHeaders.USER_AGENT, USER_AGENT)
@@ -80,19 +81,30 @@ public class HackerEarthClientImpl implements HackerEarthClient {
             throw new PlatformApiException("HackerEarth returned an empty profile page");
         }
 
-        Integer points = ProfileMetricParser.findInteger(body,
-                "points", "totalPoints", "rating");
-        Integer totalSolved = ProfileMetricParser.findInteger(body,
-                "solvedProblems", "problemsSolved", "totalSolved");
-        Integer contests = ProfileMetricParser.findInteger(body,
-                "contestsParticipated", "contestsCount", "contestCount");
-        Integer badges = ProfileMetricParser.findInteger(body,
-                "badgesCount", "badges", "totalBadges");
-
-        if (points == null && totalSolved == null && contests == null && badges == null) {
-            throw new PlatformApiException("HackerEarth profile page did not expose usable statistics");
+        var match = DATA.matcher(body);
+        if (!match.find()) throw unavailable();
+        Set<String> contests = new HashSet<>();
+        Integer latest = null;
+        // Read JSON only. Never execute provider scripts or interpret profile text as metrics.
+        try (var parser = JSON.createParser(body.substring(match.end() - 1))) {
+            JsonNode history = JSON.readTree(parser);
+            if (history == null || !history.isArray()) throw unavailable();
+            for (JsonNode row : history) {
+                if (!row.path("published").asBoolean(false) && row.path("published").asInt() != 1) continue;
+                String event = row.path("event_url").asText("");
+                JsonNode rating = row.path("rating");
+                if (!event.startsWith("/challenges/") || !rating.isIntegralNumber()
+                        || !rating.canConvertToInt() || rating.intValue() < 0) throw unavailable();
+                if (contests.add(event)) latest = rating.intValue();
+            }
+        } catch (IOException e) {
+            throw new PlatformApiException("Invalid HackerEarth rating data", e);
         }
+        if (latest == null) throw unavailable();
+        return new HackerEarthStats(latest, null, contests.size(), null);
+    }
 
-        return new HackerEarthStats(points, totalSolved, contests, badges);
+    private PlatformApiException unavailable() {
+        return new PlatformApiException("HackerEarth has no published contest ratings available");
     }
 }
