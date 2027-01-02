@@ -638,6 +638,7 @@ class PlatformAccountControllerTest {
         org.mockito.Mockito.when(codeChefClient.fetchProfile(username)).thenReturn(
                 new com.kodbtw.adapter.codechef.dto.CodeChefApiResponse(
                         true, 200, username, profile, "OK", "CodeChef"));
+        org.mockito.Mockito.when(codeChefClient.fetchContestCount(username)).thenReturn(java.util.Optional.of(16));
 
         MvcResult created = mockMvc.perform(post("/api/platform-accounts")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + userToken)
@@ -657,11 +658,12 @@ class PlatformAccountControllerTest {
                 .andExpect(jsonPath("$.currentStats.rank").value(76970))
                 .andExpect(jsonPath("$.currentStats.lastSyncedAt").isNotEmpty())
                 .andExpect(jsonPath("$.currentStats.easySolved").doesNotExist())
-                .andExpect(jsonPath("$.currentStats.contestsParticipated").doesNotExist());
+                .andExpect(jsonPath("$.currentStats.contestsParticipated").value(16));
 
         var snapshot = platformStatSnapshotRepository.findAll().get(0);
         org.junit.jupiter.api.Assertions.assertEquals("CODECHEF_THIRD_PARTY", snapshot.getSource());
         org.junit.jupiter.api.Assertions.assertEquals(656, snapshot.getTotalSolved());
+        org.junit.jupiter.api.Assertions.assertEquals(16, snapshot.getContests());
         org.junit.jupiter.api.Assertions.assertEquals(1247, snapshot.getRating());
         org.junit.jupiter.api.Assertions.assertNotNull(snapshot.getStatsLastSyncedAt());
 
@@ -669,7 +671,8 @@ class PlatformAccountControllerTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + userToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.source").value("CODECHEF_THIRD_PARTY"))
-                .andExpect(jsonPath("$.totalProblemsSolved").value(656));
+                .andExpect(jsonPath("$.totalProblemsSolved").value(656))
+                .andExpect(jsonPath("$.contestsParticipated").value(16));
     }
 
     @Test
