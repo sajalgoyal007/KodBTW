@@ -38,6 +38,7 @@ public class CodeChefAdapter implements PlatformAdapter {
                 .rating(profile.currentRating())
                 .maxRating(profile.highestRating())
                 .rank(profile.globalRank())
+                .contestsParticipated(client.fetchContestCount(account.getUsername()).orElse(null))
                 .lastSyncedAt(LocalDateTime.now(ZoneOffset.UTC))
                 .source("CODECHEF_THIRD_PARTY")
                 .build();
