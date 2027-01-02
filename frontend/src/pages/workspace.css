@@ -730,3 +730,26 @@ details.kb-panel {
     padding: 3px;
   }
 }
+.kb-github {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.kb-github input {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.kb-github .kb-row {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 12px;
+}
+.kb-github .kb-link {
+  flex: 1 1 245px;
+  display: block;
+  white-space: normal;
+}
+.kb-github [role='status'] {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}

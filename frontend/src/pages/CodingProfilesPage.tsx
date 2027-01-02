@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import React, { useState } from 'react';
 import { AppNavbar } from '../components/layout/AppNavbar';
 import { usePlatformAccounts } from '../hooks/usePlatformAccounts';
@@ -92,7 +93,18 @@ export const CodingProfilesPage: React.FC = () => {
     setIsAccountModalOpen(true);
   };
 
-  const handleSubmitAccount = async (data: PlatformAccountRequest) => {
+  const handleSubmitAccount = async (request: PlatformAccountRequest) => {
+    // Accept a public link pasted into the handle box, without forwarding query strings.
+    const data = { ...request };
+    const links: Partial<Record<PlatformType, RegExp>> = {
+      CODE360: /^https?:\/\/(?:www\.)?naukri\.com\/code360\/profile\/([\w.-]+)\/?(?:[?#].*)?$/i,
+      HACKEREARTH: /^https?:\/\/(?:www\.)?hackerearth\.com\/@([\w.-]+)\/?(?:[?#].*)?$/i,
+      CODEFORCES: /^https?:\/\/(?:www\.)?codeforces\.com\/profile\/([\w.-]+)\/?(?:[?#].*)?$/i,
+      GEEKSFORGEEKS: /^https?:\/\/(?:www\.)?geeksforgeeks\.org\/(?:user|profile)\/([\w.-]+)\/?(?:[?#].*)?$/i,
+    };
+    const match = links[data.platform]?.exec(data.username);
+    if (match) data.username = match[1];
+    if (data.platform === 'HACKEREARTH') data.username = data.username.replace(/^@(?=[\w.-])/, '');
     if (editingAccount) {
       await updateAccount(editingAccount.id, data);
       setConnectFeedback({ type: 'success', message: `${getPlatformDisplayName(editingAccount.platform)} account updated.` });
@@ -194,7 +206,8 @@ export const CodingProfilesPage: React.FC = () => {
           </div>
         </div>
 
-        <p className="kb-tip">Code360, HackerEarth and InterviewBit may not expose stats publicly. You can still link your profile. AlgoMaster supports links only.</p>
+        <p className="kb-tip">Paste a Code360 profile link or UUID for contest ratings. HackerEarth shows published rated contests.
+          For InterviewBit or missing stats, <Link to="/dashboard?view=practice&import=github">browse your GitHub solutions</Link> and save files for review.</p>
         {/* Loading Skeletons */}
         {loading && accounts.length === 0 && (
           <div
@@ -288,7 +301,7 @@ export const CodingProfilesPage: React.FC = () => {
                       {linked ? <span className="platform-account-identity">Connected · @{linked.username}</span> : 'Not connected'}
                     </div>
                     <div style={{ marginTop: '0.25rem', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>
-                      {['CODE360','HACKEREARTH','INTERVIEWBIT'].includes(platform) && !linked?.lastSuccessAt
+                      {['CODE360','INTERVIEWBIT'].includes(platform) && !linked?.lastSuccessAt
                         ? 'Public link · limited sync' : availabilityLabel}
                     </div>
                     <div style={{ marginTop: '0.25rem', color: 'var(--color-text-muted)', fontSize: '0.7rem', lineHeight: 1.45 }}>

@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { BookOpenCheck, Plus, Trash2, Pencil, Target, Search, Bookmark, Check, Download } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { GitHubPractice } from './GitHubPractice';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { AppNavbar } from '../components/layout/AppNavbar';
 
@@ -101,6 +102,8 @@ export function GoalCard() {
 
 export function Practice() {
   const { rows, goal, save, failed } = useJournal();
+  const [params, setParams] = useSearchParams();
+  const importing = params.get('import') === 'github';
   const [draft, edit] = useState<Problem | null>(null);
   const [query, search] = useState('');
   const [filter, select] = useState('All');
@@ -147,6 +150,10 @@ export function Practice() {
             <p>Personal notes and goals are saved in this browser for your account.</p>
           </div>
           <div className="kb-actions">
+            <button className="btn btn-secondary" aria-expanded={importing}
+              onClick={() => setParams(importing ? { view: 'practice' } : { view: 'practice', import: 'github' })}>
+              {importing ? 'Close GitHub' : 'Browse GitHub'}
+            </button>
             <button className="btn btn-secondary" disabled={!rows.length} onClick={download}>
               <Download size={15} /> Export
             </button>
@@ -155,6 +162,18 @@ export function Practice() {
             </button>
           </div>
         </div>
+        {importing && (
+          <GitHubPractice added={new Set(rows.map(row => row.url))} onAdd={file => {
+            if (rows.some(row => row.url === file.url)) return;
+            const entry = { ...blank, id: crypto.randomUUID(), title: file.title || file.path.slice(0, 150),
+              url: file.url, level: 'Unrated', starred: true, tags: 'GitHub', notes: file.path };
+            if (save([entry, ...rows])) {
+              setMessage('Saved for review in this browser.');
+              select('All');
+              search('');
+            }
+          }} />
+        )}
         <section className="kb-panel kb-row">
           <div>
             <span className="kb-kicker">
@@ -229,7 +248,7 @@ export function Practice() {
             <label>
               Difficulty
               <select value={draft.level} onChange={(e) => edit({ ...draft, level: e.target.value })}>
-                {['Easy', 'Medium', 'Hard'].map((v) => (
+                {['Unrated', 'Easy', 'Medium', 'Hard'].map((v) => (
                   <option key={v}>{v}</option>
                 ))}
               </select>
