@@ -19,12 +19,14 @@
 
 > **Data note:** each platform reports different fields and uses different rating scales. KodBTW keeps source and availability context visible; an unavailable value is not treated as zero. The landing-page preview uses sample data, and live platform coverage depends on the enabled adapter.
 
-### Evaluator demo access
+### Get started
 
-Temporary evaluator login (remove or rotate after grading):
+Create an account and choose your public handle on first sign-in. Add your college, state and country to join the corresponding groups. Use the full institution and region names so that other members can find the same group.
 
-- **Email:** `sajalgoyal2007@gmail.com`
-- **Password:** `12345678`
+- [Connect coding profiles](https://kodbtw.vercel.app/coding-profiles) with a handle or public profile link.
+- [Explore the solve calendar](https://kodbtw.vercel.app/contest-calendar?view=solves) and [rank by questions solved](https://kodbtw.vercel.app/leaderboard?view=solves). Daily changes are measured between observed UTC snapshots, with the first sync as a baseline. A missing snapshot does not mean zero activity.
+- Try the dashboard’s practice recommendations. Saved questions live in this browser and do not affect the leaderboard. Suggestions can repeat problems solved outside your log.
+- Download a public developer card from your profile.
 
 ---
 
@@ -172,7 +174,7 @@ flowchart LR
   C --> S[Application services]
   S --> R[Spring Data JPA repositories]
   R --> DB[(MySQL 8)]
-  V[Flyway migrations V1–V13] --> DB[(MySQL 8)]
+  V[Flyway migrations V1–V14] --> DB[(MySQL 8)]
   S --> AR[PlatformAdapterRegistry]
   AR --> LC[LeetCode adapter/client]
   AR --> CF[Codeforces adapter/client]
@@ -607,14 +609,14 @@ For expanded notes and source references, see [system design](documentation/diag
 | Platform | Current repository status | Data boundary |
 |---|---|---|
 | LeetCode | Live profile-statistics adapter | Uses a reachable but undocumented GraphQL endpoint. Only fields present in the response are mapped; the external contract and terms require ongoing review. |
-| Codeforces | Live profile adapter using public `user.info`; Codeforces contest provider | The user endpoint does not provide all activity or solved-count fields. Missing values remain null. |
+| Codeforces | Unique accepted contest problems from `user.status` and ratings from `user.info`; Codeforces contest provider | The user endpoint does not provide all activity or solved-count fields. Missing values remain null. |
 | CodeChef | Live adapter backed by an unofficial third-party statistics provider | Not an official CodeChef API. Authorization, data rights, provider reliability, and upstream permissions are unresolved. |
 | AtCoder | Live adapter using AtCoder public rating history plus Kenkoooo's public accepted-count and submission APIs | These are public but undocumented for third-party statistics use; missing values remain null. |
 | GeeksforGeeks | Live adapter backed by the same unofficial third-party statistics provider | Source authorization, data rights, and reliability are unresolved. |
-| Code360 (CodeStudio) | Live adapter that parses the public Naukri Code360 profile page | No documented stats API; markup changes can interrupt synchronization and preserve prior snapshots. |
+| Code360 (CodeStudio) | Contest ratings via Code360 or an exact CLIST profile ID match where available | No documented stats API; markup changes can interrupt synchronization and preserve prior snapshots. |
 | HackerRank | Live adapter using public, undocumented profile, badge, and ELO-score REST endpoints | No official community-profile statistics API; response shapes may change. Difficulty breakdowns remain unavailable. |
-| InterviewBit | Live adapter that parses the public InterviewBit profile page | No documented stats API; only explicitly parsed numeric fields are mapped. |
-| HackerEarth | Live adapter that parses the public HackerEarth profile page | No documented stats API; only explicitly parsed numeric fields are mapped. |
+| InterviewBit | Profile links and optional GitHub practice bookmarks. Live profile metrics currently unavailable | No documented stats API; only explicitly parsed numeric fields are mapped. |
+| HackerEarth | Published rated contests and rating from HackerEarth’s rating graph | No documented stats API; only explicitly parsed numeric fields are mapped. |
 | AlgoMaster | Link-only connection | A public profile URL is stored and displayed. No statistics are fetched, and link-only rows never contribute to aggregates or history. |
 
 The platform catalog therefore models ten connected platforms with nine live statistics sources, not ten official integrations. Source labels such as `LEETCODE_REAL`, `CODEFORCES_REAL`, `CODECHEF_THIRD_PARTY`, and `ALGOMASTER_LINK_ONLY` identify the origin path used by the application. See the [data-acquisition notes](docs/platform-data-acquisition.md) and [integration design](documentation/diagrams/platform-integration/README.md).
@@ -642,6 +644,7 @@ MySQL 8 stores account, profile, platform-account, snapshot, and leaderboard-cac
 | V10–V11 | Google authentication challenges and operation/user binding |
 | V12 | Email verification support |
 | V13 | Contest event storage for the monthly contest calendar |
+| V14 | Optional state and country for regional rankings |
 
 See the [database design notes](documentation/diagrams/database/README.md) for constraints and the full ER diagram source.
 
@@ -772,7 +775,7 @@ KodBTW/
 ├── backend/
 │   └── src/
 │       ├── main/java/com/kodbtw/       # Controllers, services, adapters, entities, DTOs
-│       ├── main/resources/db/migration/ # Flyway schema history, V1–V13
+│       ├── main/resources/db/migration/ # Flyway schema history, V1–V14
 │       └── test/                       # Backend automated tests and fixtures
 ├── frontend/
 │   ├── public/                         # Static assets and SPA metadata
@@ -830,7 +833,7 @@ npm ci
 npm run dev
 ```
 
-The frontend uses Vite on port `5173` and proxies `/api` to the backend on port `8080`. Flyway applies migrations V1–V13; Hibernate validates the migrated schema. The contest calendar is refreshed on startup and every six hours from clist.by plus direct public feeds for Codeforces, CodeChef, AtCoder, LeetCode, HackerRank and HackerEarth; GFG and Code360 come from clist.by. Partial provider failures never delete stored contests. The local fixture option is documented in [`docs/contest-calendar-fixture-mode.md`](docs/contest-calendar-fixture-mode.md).
+The frontend uses Vite on port `5173` and proxies `/api` to the backend on port `8080`. Flyway applies migrations V1–V14; Hibernate validates the migrated schema. The contest calendar is refreshed on startup and every six hours from clist.by plus direct public feeds for Codeforces, CodeChef, AtCoder, LeetCode, HackerRank and HackerEarth; GFG and Code360 come from clist.by. Partial provider failures never delete stored contests. The local fixture option is documented in [`docs/contest-calendar-fixture-mode.md`](docs/contest-calendar-fixture-mode.md).
 
 ## API overview
 
@@ -849,6 +852,7 @@ All API routes use the `/api` prefix. Routes described as protected require a be
 | `GET /api/auth/google/identity` | Protected | Read linked identity status |
 | `GET /api/auth/me` | Protected | Read current authenticated user |
 | `GET /api/health` | Public | Liveness endpoint; not a database-readiness check |
+| `GET /api/community/activity?month=YYYY-MM&scope=GLOBAL` | Protected | Solve totals, daily deltas and ranks. Optional platform and zero-based page. |
 | `GET /api/profile`, `PUT /api/profile` | Protected | Read or update the current user's profile |
 | `GET /api/public/profiles/{username}` | Public | Read a sanitized public profile |
 | `/api/platform-accounts/**` | Protected | Create, list, inspect, update, delete, and sync owned handles |
