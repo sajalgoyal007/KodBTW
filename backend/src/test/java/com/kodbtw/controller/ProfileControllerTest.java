@@ -239,4 +239,27 @@ class ProfileControllerTest {
         mockMvc.perform(get(url + "&platform=LEETCODE").header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(jsonPath("$.participants").value(0));
     }
+
+    @Test
+    void universityAndYearCanBeSetRetainedAndCleared() throws Exception {
+        var auth = "Bearer " + userToken;
+        mockMvc.perform(put("/api/profile").header(HttpHeaders.AUTHORIZATION, auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"username":"tester","university":" RTU ","college":"AC","graduationYear":2028}
+                        """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.university").value("RTU"));
+        mockMvc.perform(put("/api/profile").header(HttpHeaders.AUTHORIZATION, auth)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(jsonPath("$.university").value("RTU"))
+                .andExpect(jsonPath("$.graduationYear").value(2028));
+        mockMvc.perform(put("/api/profile").header(HttpHeaders.AUTHORIZATION, auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"university":"","graduationYear":null}
+                        """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.college").value("AC"))
+                .andExpect(jsonPath("$.university").doesNotExist())
+                .andExpect(jsonPath("$.graduationYear").doesNotExist());
+    }
 }
