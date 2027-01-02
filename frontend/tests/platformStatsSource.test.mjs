@@ -88,7 +88,7 @@ test('source labels and badge styles distinguish live, third-party, link-only, m
 test('Codeforces unsupported statistics are explained without affecting other platforms', () => {
   assert.equal(
     getUnsupportedStatsMessage('CODEFORCES'),
-    'The current Codeforces integration does not provide solved counts or difficulty breakdowns.',
+    'Each accepted contest problem counts once. Codeforces does not group solves by easy, medium and hard.',
   );
   assert.equal(getUnsupportedStatsMessage('codeforces'), getUnsupportedStatsMessage('CODEFORCES'));
   assert.equal(getUnsupportedStatsMessage('LEETCODE'), null);
@@ -113,7 +113,7 @@ test('dashboard source labels distinguish live, pending, mock, and unknown data'
   assert.equal(getPlatformStatsSourceLabel('MOCK'), 'Mock Sandbox');
   assert.equal(getPlatformStatsSourceLabel('UNRECOGNIZED_SOURCE'), 'Source unknown');
   assert.equal(getPlatformAvailabilityLabel('UNKNOWN_PLATFORM'), 'Availability unknown; no platform integration is configured.');
-  assert.equal(getPlatformAvailabilityLabel('CODEFORCES'), 'Official API sync provides rating and max rating; solved counts and numeric global rank are unavailable.');
+  assert.equal(getPlatformAvailabilityLabel('CODEFORCES'), 'Unique accepted problems and ratings from the official Codeforces API.');
   assert.equal(getPlatformAvailabilityLabel('LEETCODE'), 'Live stats use an undocumented public endpoint; its authorization and stability are unverified.');
   assert.equal(getPlatformAvailabilityLabel('GEEKSFORGEEKS'), 'Third-party stats are integrated, but provider permission and reliability are unverified.');
   assert.equal(getPlatformAvailabilityLabel('HACKERRANK'), 'Live stats use undocumented public HackerRank REST endpoints; availability and response shapes may change.');
@@ -217,7 +217,7 @@ test('successful Codeforces sync with no available stats is distinct from sync f
 
   assert.equal(result.success, false);
   assert.match(result.message, /^Sync completed,/);
-  assert.match(result.message, /solved counts or difficulty breakdowns/);
+  assert.match(result.message, /submissions and ratings/);
   assert.doesNotMatch(result.message, /unrated/i);
 });
 

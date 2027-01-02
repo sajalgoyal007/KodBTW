@@ -62,7 +62,7 @@ test('AlgoMaster is link-only and never advertises fetched metrics', () => {
 });
 
 test('capabilities describe adapter metrics and provenance for every new source', () => {
-  assert.deepEqual(capabilities.getPlatformCapability('CODEFORCES').supportedMetrics, ['rating', 'maxRating']);
+  assert.deepEqual(capabilities.getPlatformCapability('CODEFORCES').supportedMetrics, ['totalProblemsSolved', 'rating', 'maxRating']);
   assert.equal(capabilities.getPlatformCapability('CODEFORCES').sourceApprovalStatus, 'documented-public-api');
   assert.equal(capabilities.getPlatformCapability('LEETCODE').sourceApprovalStatus, 'unverified');
 
