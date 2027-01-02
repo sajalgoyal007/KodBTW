@@ -26,9 +26,15 @@ public class ProfileRequest {
     @Size(max = 255, message = "College must not exceed 255 characters")
     private String college;
 
+    @Size(max = 255, message = "University must not exceed 255 characters")
+    private String university;
+
     @Min(value = 2000, message = "Graduation year must be 2000 or later")
     @Max(value = 2040, message = "Graduation year must be 2040 or earlier")
     private Integer graduationYear;
+    private boolean graduationYearProvided;
+
+    public boolean hasGraduationYear() { return graduationYearProvided; }
 
     @Size(max = 255, message = "Location must not exceed 255 characters")
     private String location;
@@ -82,6 +88,9 @@ public class ProfileRequest {
         this.avatarUrl = avatarUrl;
     }
 
+    public String getUniversity() { return university; }
+    public void setUniversity(String value) { this.university = value; }
+
     public String getCollege() {
         return college;
     }
@@ -95,6 +104,7 @@ public class ProfileRequest {
     }
 
     public void setGraduationYear(Integer graduationYear) {
+        this.graduationYearProvided = true;
         this.graduationYear = graduationYear;
     }
 
