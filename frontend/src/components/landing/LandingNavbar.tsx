@@ -67,7 +67,9 @@ export const LandingNavbar: React.FC = () => {
     setMobileMenuOpen(false);
     const element = document.getElementById(id);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+      element.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+      element.setAttribute('tabindex','-1')
+      element.focus({preventScroll:true})
     }
   };
 
@@ -81,9 +83,9 @@ export const LandingNavbar: React.FC = () => {
               <Code2 size={20} />
             </div>
             <span>
-              Kod<span style={{ color: 'var(--kod-accent-cyan)' }}>BTW</span>
+              Kod<span style={{ color: 'var(--kd-brand)' }}>BTW</span>
             </span>
-            <span className="kod-logo-badge" aria-hidden="true">PRO</span>
+
           </Link>
 
           {/* Desktop Navigation Links */}
@@ -93,7 +95,7 @@ export const LandingNavbar: React.FC = () => {
               className="kod-nav-link"
               onClick={() => scrollToSection('product')}
             >
-              Product
+              Platforms
             </button>
             <button
               type="button"
@@ -105,16 +107,16 @@ export const LandingNavbar: React.FC = () => {
             <button
               type="button"
               className="kod-nav-link"
-              onClick={() => scrollToSection('how-it-works')}
+              onClick={() => scrollToSection('schedule')}
             >
-              How It Works
+              Contests
             </button>
             <button
               type="button"
               className="kod-nav-link"
               onClick={() => scrollToSection('identity')}
             >
-              Developers
+              Profile
             </button>
           </nav>
 
@@ -158,7 +160,7 @@ export const LandingNavbar: React.FC = () => {
               <Code2 size={20} />
             </div>
             <span>
-              Kod<span style={{ color: 'var(--kod-accent-cyan)' }}>BTW</span>
+              Kod<span style={{ color: 'var(--kd-brand)' }}>BTW</span>
             </span>
           </Link>
           <button
@@ -176,15 +178,15 @@ export const LandingNavbar: React.FC = () => {
           <button
             type="button"
             className="kod-mobile-drawer-link"
-            style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--kod-border-hairline)' }}
+            style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--kd-edge)' }}
             onClick={() => scrollToSection('product')}
           >
-            Product
+            Platforms
           </button>
           <button
             type="button"
             className="kod-mobile-drawer-link"
-            style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--kod-border-hairline)' }}
+            style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--kd-edge)' }}
             onClick={() => scrollToSection('analytics')}
           >
             Analytics
@@ -192,18 +194,18 @@ export const LandingNavbar: React.FC = () => {
           <button
             type="button"
             className="kod-mobile-drawer-link"
-            style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--kod-border-hairline)' }}
-            onClick={() => scrollToSection('how-it-works')}
+            style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--kd-edge)' }}
+            onClick={() => scrollToSection('schedule')}
           >
-            How It Works
+            Contests
           </button>
           <button
             type="button"
             className="kod-mobile-drawer-link"
-            style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--kod-border-hairline)' }}
+            style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--kd-edge)' }}
             onClick={() => scrollToSection('identity')}
           >
-            Developers & Identity
+            Profile
           </button>
         </nav>
 
@@ -239,8 +241,8 @@ export const LandingNavbar: React.FC = () => {
           )}
         </div>
 
-        <div style={{ marginTop: 'auto', paddingTop: '2rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--kod-text-muted)', fontSize: '0.8rem' }}>
-          <ShieldCheck size={16} color="var(--kod-accent-cyan)" />
+        <div style={{ marginTop: 'auto', paddingTop: '2rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--kd-muted)', fontSize: '0.8rem' }}>
+          <ShieldCheck size={16} color="var(--kd-brand)" />
           <span>Unified coding profiles for developers</span>
         </div>
       </div>

@@ -1,76 +1,33 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, Terminal } from 'lucide-react';
-import { HeroDashboardVisual } from './HeroDashboardVisual';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-
-interface HeroSectionProps {
-  pointerOffset: { x: number; y: number };
-}
-
-export const HeroSection: React.FC<HeroSectionProps> = ({ pointerOffset }) => {
+import { HeroDashboardVisual } from './HeroDashboardVisual';
+import { getAccountConnectablePlatforms } from '../../config/platformCapabilities';
+export function HeroSection() {
   const { isAuthenticated } = useAuth();
-
-  const handleExploreClick = () => {
-    const el = document.getElementById('problem');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
-    <section className="kod-hero" id="hero">
-      <div className="kod-hero-inner">
-        {/* Eyebrow Pill */}
-        <div className="kod-eyebrow-pill">
-          <span className="kod-pulse-dot" />
-          <span>UNIFIED CODING INTELLIGENCE</span>
+    <section className="kd-hero">
+      <div className="kd-intro">
+        <div className="kd-overline">
+          <i />
+          {getAccountConnectablePlatforms().length} coding platforms
         </div>
-
-        {/* Confident Headline */}
-        <h1 className="kod-hero-headline">
-          <span className="kod-headline-gradient">Every code signal.</span>
+        <h1>
+          Your coding
           <br />
-          <span className="kod-headline-accent">One professional profile.</span>
+          progress, <em>together.</em>
         </h1>
-
-        {/* Crisp Subheadline */}
-        <p className="kod-hero-subheadline">
-          KodBTW brings your coding identity and analytics into one polished experience,
-          helping developers understand their progress, activity and technical journey.
-        </p>
-
-        {/* Call to Actions */}
-        <div className="kod-hero-cta-group">
-          <Link
-            to={isAuthenticated ? '/dashboard' : '/register'}
-            className="kod-btn-primary"
-            style={{ padding: '0.8rem 1.75rem', fontSize: '0.95rem' }}
-          >
-            {isAuthenticated ? 'Open Dashboard' : 'Create Your Profile'}
-            <ArrowRight size={17} />
+        <p>Track solves across platforms, find your next contest and share a profile that grows with you.</p>
+        <div className="kd-inline">
+          <Link className="kod-btn-primary" to={isAuthenticated ? '/dashboard' : '/register'}>
+            {isAuthenticated ? 'Go to dashboard' : 'Create your profile'} <ArrowRight size={18} />
           </Link>
-
-          <button
-            type="button"
-            className="kod-btn-secondary"
-            onClick={handleExploreClick}
-            style={{ padding: '0.8rem 1.75rem', fontSize: '0.95rem' }}
-          >
-            Explore the Platform
-            <ChevronDown size={17} />
-          </button>
+          <a className="kod-btn-ghost" href="#product">
+            Explore platforms <ChevronDown size={16} />
+          </a>
         </div>
-
-        {/* Supporting Microcopy */}
-        <div className="kod-hero-microcopy">
-          <Terminal size={14} color="var(--kod-accent-cyan)" />
-          <span>Built for developers. Designed for progress.</span>
-        </div>
-
-        {/* Sophisticated Hero Dashboard Visual */}
-        <HeroDashboardVisual pointerOffset={pointerOffset} />
       </div>
+      <HeroDashboardVisual />
     </section>
   );
-};
+}
