@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Exercises the real MySQL migration sequence against a disposable MySQL 8 container.
  * The database is migrated through V6 and seeded with legacy rows, then through V11 so the
- * Google identity table exists for the backfill fixture. Spring then applies V12 and V13 and
+ * Google identity table exists for the backfill fixture. Spring then applies V12 through V14 and
  * validates the resulting schema against the application's JPA entities.
  */
 @SpringBootTest
@@ -115,7 +115,7 @@ class FlywayV7MySqlMigrationTest {
     }
 
     @Test
-    void appliesV7ThroughV13PreservingLegacyRowsAndCreatingEmailVerificationSchema() {
+    void appliesV7ThroughV14PreservingLegacyRowsAndCreatingEmailVerificationSchema() {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM platform_stat_snapshots", Integer.class)).isEqualTo(5);
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users", Integer.class)).isEqualTo(2);
@@ -156,9 +156,9 @@ class FlywayV7MySqlMigrationTest {
 
         List<Map<String, Object>> applied = jdbc.queryForList(
                 "SELECT version, success FROM flyway_schema_history WHERE type = 'SQL' ORDER BY installed_rank");
-        assertThat(applied).hasSize(13);
+        assertThat(applied).hasSize(14);
         assertThat(applied).extracting(row -> row.get("version"))
-                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14");
         assertThat(applied).allSatisfy(row -> assertThat(row.get("success")).isEqualTo(true));
         assertThat(jdbc.queryForObject(
                 "SELECT indexable FROM profiles WHERE user_id = 101", Boolean.class)).isFalse();
