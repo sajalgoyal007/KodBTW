@@ -21,4 +21,9 @@ public interface CodeforcesClient {
      * @throws com.kodbtw.exception.PlatformApiException      if an upstream API error, timeout, rate limit, or network failure occurs
      */
     CodeforcesDto.UserInfo fetchUserInfo(String handle);
+
+    /** Empty for implementations that supply only rating data. */
+    default java.util.OptionalInt fetchSolved(String handle) {
+        return java.util.OptionalInt.empty();
+    }
 }
