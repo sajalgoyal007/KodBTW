@@ -1,3 +1,5 @@
+import { recommend } from './recommend';
+import type { DashboardStatsResponse } from '../types/dashboard';
 import { useState, useMemo } from 'react';
 import { BookOpenCheck, Plus, Trash2, Pencil, Target, Search, Bookmark, Check, Download } from 'lucide-react';
 import { GitHubPractice } from './GitHubPractice';
@@ -121,7 +123,10 @@ export function Practice() {
             (filter === 'To do' && !r.solved) ||
             (filter === 'Saved' && r.starred) ||
             (filter === 'Review' && r.review && r.review <= today)) &&
-          [r.title, r.url, r.tags, r.level, r.notes].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+          [r.title, r.url, r.tags, r.level, r.notes]
+            .join(' ')
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
       ),
     [filter, query, rows, today],
   );
@@ -150,8 +155,13 @@ export function Practice() {
             <p>Personal notes and goals are saved in this browser for your account.</p>
           </div>
           <div className="kb-actions">
-            <button className="btn btn-secondary" aria-expanded={importing}
-              onClick={() => setParams(importing ? { view: 'practice' } : { view: 'practice', import: 'github' })}>
+            <button
+              className="btn btn-secondary"
+              aria-expanded={importing}
+              onClick={() =>
+                setParams(importing ? { view: 'practice' } : { view: 'practice', import: 'github' })
+              }
+            >
               {importing ? 'Close GitHub' : 'Browse GitHub'}
             </button>
             <button className="btn btn-secondary" disabled={!rows.length} onClick={download}>
@@ -163,16 +173,27 @@ export function Practice() {
           </div>
         </div>
         {importing && (
-          <GitHubPractice added={new Set(rows.map(row => row.url))} onAdd={file => {
-            if (rows.some(row => row.url === file.url)) return;
-            const entry = { ...blank, id: crypto.randomUUID(), title: file.title || file.path.slice(0, 150),
-              url: file.url, level: 'Unrated', starred: true, tags: 'GitHub', notes: file.path };
-            if (save([entry, ...rows])) {
-              setMessage('Saved for review in this browser.');
-              select('All');
-              search('');
-            }
-          }} />
+          <GitHubPractice
+            added={new Set(rows.map((row) => row.url))}
+            onAdd={(file) => {
+              if (rows.some((row) => row.url === file.url)) return;
+              const entry = {
+                ...blank,
+                id: crypto.randomUUID(),
+                title: file.title || file.path.slice(0, 150),
+                url: file.url,
+                level: 'Unrated',
+                starred: true,
+                tags: 'GitHub',
+                notes: file.path,
+              };
+              if (save([entry, ...rows])) {
+                setMessage('Saved for review in this browser.');
+                select('All');
+                search('');
+              }
+            }}
+          />
         )}
         <section className="kb-panel kb-row">
           <div>
@@ -413,5 +434,104 @@ export function Practice() {
         </section>
       </main>
     </div>
+  );
+}
+
+export function Recommendations({ stats }: { stats?: DashboardStatsResponse | null }) {
+  const { rows, save, failed } = useJournal();
+  const [site, setSite] = useState('All');
+  const [index, move] = useState(0);
+  const [notice, notify] = useState('');
+  const rating = stats?.platforms.find((p) => p.platform === 'CODEFORCES')?.rating ?? null;
+  const pool = recommend(stats?.overview, rows, site, rating);
+  const item = pool[index % pool.length];
+  return (
+    <section className="kb-panel kb-picks">
+      <div className="kb-row">
+        <h2>
+          <Target size={18} />
+          Recommended for you
+        </h2>
+        <div className="kb-tabs">
+          {['All', 'LeetCode', 'Codeforces'].map((k) => (
+            <button
+              key={k}
+              aria-pressed={site === k}
+              onClick={() => {
+                setSite(k);
+                move(0);
+                notify('');
+              }}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+      </div>
+      {item ? (
+        <>
+          <div className="kb-row">
+            <div>
+              <span className="kb-kicker">
+                {item.site} · {item.rating ?? item.level} · {item.tags}
+              </span>
+              <h3>{item.title}</h3>
+              <p>{item.reason}</p>
+            </div>
+            <div className="kb-actions">
+              <a className="btn btn-primary" rel="noreferrer" target="_blank" href={item.url}>
+                Solve ↗
+              </a>
+              <button
+                className="btn btn-secondary"
+                onClick={() => {
+                  if (
+                    save([
+                      {
+                        ...blank,
+                        title: item.title,
+                        tags: item.tags,
+                        url: item.url,
+                        level: item.level,
+                        id: crypto.randomUUID(),
+                        starred: true,
+                      },
+                      ...rows,
+                    ])
+                  )
+                    notify(item.title + ' saved.');
+                }}
+              >
+                Save to practice
+              </button>
+              <button
+                className="btn btn-secondary"
+                disabled={pool.length < 2}
+                onClick={() => {
+                  move(index + 1);
+                  notify('');
+                }}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+          <small>
+            Suggestions use your synced totals and this browser’s practice log. External solve history may be
+            incomplete.
+          </small>
+        </>
+      ) : (
+        <p>No more suggestions in this selection.</p>
+      )}
+      <div role="status">
+        {failed ? 'Could not save to this browser.' : notice}{' '}
+        {notice && (
+          <Link className="kb-link" to="/dashboard?view=practice">
+            Open log →
+          </Link>
+        )}
+      </div>
+    </section>
   );
 }

@@ -1,3 +1,5 @@
+import { Community } from './Community';
+import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -27,6 +29,11 @@ const measures = [
 ] as const;
 
 export function LeaderboardPage() {
+  const [params] = useSearchParams();
+  return params.get('view') === 'solves' ? <Community ranking /> : <OriginalView />;
+}
+
+function OriginalView() {
   const {
     leaderboard: board,
     myRank,
@@ -66,6 +73,7 @@ export function LeaderboardPage() {
             <h1>Leaderboard</h1>
             <p>Compare coding progress across connected profiles.</p>
           </div>
+          <Link className="btn btn-primary" to="?view=solves">Question rankings by region &amp; platform</Link>
           <button
             className="btn btn-secondary"
             disabled={loading}
