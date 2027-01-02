@@ -4,7 +4,7 @@ import com.kodbtw.adapter.codechef.dto.CodeChefApiResponse;
 import com.kodbtw.exception.PlatformApiException;
 import com.kodbtw.exception.ResourceNotFoundException;
 import org.springframework.http.MediaType;
-import org.springframework.http.HttpStatusCode;
+import org.jsoup.Jsoup;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
@@ -12,6 +12,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.time.Duration;
+import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Component
 public class CodeChefClientImpl implements CodeChefClient {
@@ -19,6 +21,8 @@ public class CodeChefClientImpl implements CodeChefClient {
     private static final String API_BASE_URL =
             "https://codechef-stats.tashif.codes/profile/";
 
+    private static final Pattern CONTEST_COUNT = Pattern.compile(
+            "No[.]? of Contests Participated *: *([0-9]{1,7})", Pattern.CASE_INSENSITIVE);
     private final RestClient restClient;
 
     public CodeChefClientImpl() {
@@ -102,5 +106,29 @@ public class CodeChefClientImpl implements CodeChefClient {
         }
 
         return response;
+    }
+
+    @Override
+    public Optional<Integer> fetchContestCount(String handle) {
+        if (handle == null || !handle.trim().matches("[A-Za-z0-9_.-]{1,50}")) return Optional.empty();
+        String user = handle.trim();
+        try {
+            String html = restClient.get()
+                    .uri("https://www.codechef.com/users/{handle}", user)
+                    .accept(MediaType.TEXT_HTML)
+                    .retrieve()
+                    .body(String.class);
+            if (html == null || html.isBlank()) return Optional.empty();
+            var page = Jsoup.parse(html);
+            // Ignore redirects to sign-in, other handles and unrelated profile sections.
+            if (!page.title().split("[|]", 2)[0].trim().equalsIgnoreCase(user)) return Optional.empty();
+            var counter = page.selectFirst("#rating-graph-section-all .contest-participated-count");
+            if (counter == null) return Optional.empty();
+            var match = CONTEST_COUNT.matcher(counter.text());
+            return match.matches() ? Optional.of(Integer.parseInt(match.group(1))) : Optional.empty();
+        } catch (RestClientException ex) {
+            // Keep the other metrics available when the optional public page is unavailable.
+            return Optional.empty();
+        }
     }
 }
