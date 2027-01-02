@@ -25,6 +25,8 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const [displayName, setDisplayName] = useState<string>('');
   const [bio, setBio] = useState<string>('');
   const [avatarUrl, setAvatarUrl] = useState<string>('');
+  const [region, setRegion] = useState('');
+  const [country, setCountry] = useState('');
   const [college, setCollege] = useState<string>('');
   const [graduationYear, setGraduationYear] = useState<string>('');
   const [location, setLocation] = useState<string>('');
@@ -37,6 +39,8 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const [generalError, setGeneralError] = useState<string | null>(null);
 
   useEffect(() => {
+    setRegion(initialProfile?.state ?? '');
+    setCountry(initialProfile?.country ?? '');
     if (initialProfile) {
       setUsername(initialProfile.username || '');
       setDisplayName(initialProfile.displayName || '');
@@ -130,7 +134,9 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
       displayName: displayName.trim() || null,
       bio: bio.trim() || null,
       avatarUrl: avatarUrl.trim() || null,
-      college: college.trim() || null,
+      college: college.trim(),
+      state: region.trim(),
+      country: country.trim(),
       graduationYear: graduationYear ? parseInt(graduationYear, 10) : null,
       location: location.trim() || null,
       githubUrl: githubUrl.trim() || null,
@@ -308,6 +314,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
             </div>
           </div>
 
+          <RegionFields region={region} country={country} setRegion={setRegion} setCountry={setCountry} />
           {/* Location & Avatar URL */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
             <div className="form-group">
@@ -423,3 +430,20 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
     </div>
   );
 };
+
+export function RegionFields({region,country,setRegion,setCountry}:{
+  region:string;country:string;setRegion:(s:string)=>void;setCountry:(s:string)=>void;
+}) {
+  return <div className="kb-region">
+    <label className="form-label">Country
+      <input className="form-input" autoComplete="country-name" list="kb-countries" maxLength={100}
+        placeholder="India" value={country} onChange={e=>setCountry(e.target.value)} />
+      <datalist id="kb-countries">{['India','United States','United Kingdom','Nepal','Bangladesh','Pakistan','Canada','Germany','Japan','Australia','France','Singapore','Brazil','Indonesia','Vietnam'].map(c=><option key={c} value={c}/>)}</datalist>
+    </label>
+    <label className="form-label">State / Province
+      <input className="form-input" autoComplete="address-level1" maxLength={100} list="kb-states"
+        placeholder="Rajasthan" value={region} onChange={e=>setRegion(e.target.value)} />
+      <datalist id="kb-states">{country.trim().toLowerCase()==='india'&&'Andhra Pradesh|Arunachal Pradesh|Assam|Bihar|Chhattisgarh|Goa|Gujarat|Haryana|Himachal Pradesh|Jharkhand|Karnataka|Kerala|Madhya Pradesh|Maharashtra|Manipur|Meghalaya|Mizoram|Nagaland|Odisha|Punjab|Rajasthan|Sikkim|Tamil Nadu|Telangana|Tripura|Uttar Pradesh|Uttarakhand|West Bengal|Delhi|Chandigarh|Ladakh|Puducherry|Jammu and Kashmir|Andaman and Nicobar Islands|Lakshadweep|Dadra and Nagar Haveli and Daman and Diu'.split('|').map(s=><option key={s} value={s}/>)}</datalist>
+    </label>
+  </div>
+}

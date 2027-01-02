@@ -137,4 +137,14 @@ public class ProfileRequest {
     public void setIndexable(Boolean indexable) {
         this.indexable = indexable;
     }
+
+    @Size(max = 100)
+    private String state;
+    public String getState() { return state; }
+    public void setState(String value) { this.state = value; }
+
+    @Size(max = 100)
+    private String country;
+    public String getCountry() { return country; }
+    public void setCountry(String value) { this.country = value; }
 }

@@ -194,4 +194,49 @@ class ProfileControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Validation Failed"));
     }
+    @Test
+    void communityFiltersUseCountryAndStateAndIgnoreFirstSyncAndMockData() throws Exception {
+        String url = "/api/community/activity?scope=STATE&month=" + java.time.YearMonth.now(java.time.ZoneOffset.UTC);
+        String auth = "Bearer " + userToken;
+        mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(jsonPath("$.missing").value("country"));
+        mockMvc.perform(put("/api/profile").header(HttpHeaders.AUTHORIZATION, auth)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"username":"tester","country":" India ","state":"Rajasthan","college":"AC"}
+                        """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.country").value("India"));
+        var me = userRepository.findByEmail("sajal@example.com").orElseThrow();
+        var other = userRepository.save(new com.kodbtw.entity.User("Peer","peer@example.com",null));
+        var p = new com.kodbtw.entity.Profile(other);
+        p.setState("Rajasthan");
+        p.setCountry("Elsewhere");
+        p.setUsername("peer");
+        profileRepository.save(p);
+        var today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+        for (var u : java.util.List.of(me, other)) {
+            platformAccountRepository.save(new com.kodbtw.entity.PlatformAccount(u,
+                    com.kodbtw.entity.Platform.CODEFORCES,"tester",null));
+            for (int i = 0; i < 3; i++) {
+                var s = new com.kodbtw.entity.PlatformStatSnapshot();
+                s.setUser(u);
+                s.setPlatform("CODEFORCES");
+                s.setSource(i == 1 ? "MOCK" : "CODEFORCES_REAL");
+                s.setTotalSolved(i == 2 ? 101 : i == 1 ? 999 : 104);
+                s.setSnapshotDate(today.minusDays(i));
+                platformStatSnapshotRepository.save(s);
+            }
+        }
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.participants").value(1))
+                .andExpect(jsonPath("$.myRank").value(1))
+                .andExpect(jsonPath("$.solved").value(104))
+                .andExpect(jsonPath("$.days['" + today + "']").value(3));
+        mockMvc.perform(get(url.replace("STATE", "GLOBAL")).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(jsonPath("$.participants").value(2)).andExpect(jsonPath("$.solved").value(208));
+        mockMvc.perform(get(url + "&platform=LEETCODE").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(jsonPath("$.participants").value(0));
+    }
 }

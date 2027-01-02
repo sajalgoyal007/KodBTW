@@ -1,6 +1,6 @@
 import React from 'react';
 import { OverviewHeader, Progress } from './Progress';
-import { Practice } from './Practice';
+import { Practice, Recommendations } from './Practice';
 import './workspace.css';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDashboard } from '../hooks/useDashboard';
@@ -144,6 +144,7 @@ function Dashboard() {
               </div>
             </section>
 
+            <Recommendations stats={stats} />
             <Progress />
             {partialStats && <p className="dashboard-data-note">A dash means a platform has not supplied that metric; it does not mean zero. Totals include only values the connected sources reported.</p>}
 
@@ -172,7 +173,7 @@ function Dashboard() {
             <div className="dashboard-platform-grid">{platformCards}</div>
           </section>
         )}
-        {!loading && (displayState === 'connected-unavailable' || displayState === 'no-accounts') && <Progress />}
+        {!loading && (displayState === 'connected-unavailable' || displayState === 'no-accounts') && <><Recommendations stats={stats} /><Progress /></>}
       </main>
     </div>
   );

@@ -202,4 +202,14 @@ public class Profile {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    @Column(name = "region_state", length = 100)
+    private String state;
+    public String getState() { return state; }
+    public void setState(String value) { this.state = value; }
+
+    @Column(name = "country", length = 100)
+    private String country;
+    public String getCountry() { return country; }
+    public void setCountry(String value) { this.country = value; }
 }

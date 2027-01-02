@@ -6,6 +6,8 @@ export interface ProfileResponse {
   bio: string | null;
   avatarUrl: string | null;
   college: string | null;
+  state?: string | null;
+  country?: string | null;
   graduationYear: number | null;
   location: string | null;
   githubUrl: string | null;
@@ -20,6 +22,8 @@ export interface ProfileRequest {
   bio?: string | null;
   avatarUrl?: string | null;
   college?: string | null;
+  state?: string | null;
+  country?: string | null;
   graduationYear?: number | null;
   location?: string | null;
   githubUrl?: string | null;

@@ -79,4 +79,14 @@ public class ProfileResponse {
     public void setPortfolioUrl(String portfolioUrl) { this.portfolioUrl = portfolioUrl; }
     public boolean isIndexable() { return indexable; }
     public void setIndexable(boolean indexable) { this.indexable = indexable; }
+
+
+    private String state;
+    public String getState() { return state; }
+    public void setState(String value) { this.state = value; }
+
+
+    private String country;
+    public String getCountry() { return country; }
+    public void setCountry(String value) { this.country = value; }
 }
