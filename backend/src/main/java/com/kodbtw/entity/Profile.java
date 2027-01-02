@@ -41,6 +41,9 @@ public class Profile {
     @Column(length = 255)
     private String college;
 
+    @Column(length = 255)
+    private String university;
+
     @Column(name = "graduation_year")
     private Integer graduationYear;
 
@@ -130,6 +133,9 @@ public class Profile {
     public void setAvatarUrl(String avatarUrl) {
         this.avatarUrl = avatarUrl;
     }
+
+    public String getUniversity() { return university; }
+    public void setUniversity(String value) { this.university = value; }
 
     public String getCollege() {
         return college;
