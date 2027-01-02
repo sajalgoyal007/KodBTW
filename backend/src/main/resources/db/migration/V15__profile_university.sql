@@ -1,0 +1,1 @@
+ALTER TABLE profiles ADD COLUMN university VARCHAR(255) NULL;

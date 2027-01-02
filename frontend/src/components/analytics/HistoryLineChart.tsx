@@ -1,122 +1,182 @@
-import React from 'react';
-import {
-  getDatePositionRatio,
-  getHistoryDateMidpoint,
-  HistoryDateDomain,
-  isDateWithinHistoryDomain,
-  isValidHistoryDateDomain,
-  splitObservedSegments,
-} from '../../utils/historyChart';
-
-export interface HistoryChartPoint {
-  date: string;
-  value: number | null;
-}
-
-export interface HistoryChartSeries {
-  name: string;
-  color: string;
-  points: HistoryChartPoint[];
-}
-
-interface HistoryLineChartProps {
-  title: string;
-  description: string;
-  series: HistoryChartSeries[];
-  emptyMessage: string;
-  dateDomain: HistoryDateDomain;
-}
-
-const WIDTH = 760;
-const HEIGHT = 260;
-const LEFT = 48;
-const RIGHT = 18;
-const TOP = 20;
-const BOTTOM = 42;
-
-export const HistoryLineChart: React.FC<HistoryLineChartProps> = ({ title, description, series, emptyMessage, dateDomain }) => {
-  if (!isValidHistoryDateDomain(dateDomain)
-      || !series.every((line) => Array.isArray(line.points)
-        && line.points.every((point) => isDateWithinHistoryDomain(point?.date, dateDomain)))) {
-    return <section className="card history-chart-card" role="alert">
-      <div><h3>{title}</h3><div className="history-chart-empty">History dates are unavailable for this chart.</div></div>
-    </section>;
-  }
-
-  const allValues = series.flatMap((line) => line.points.map((point) => point.value).filter((value): value is number => value !== null));
-
-  const formatDate = (value: string, includeYear = false) => new Date(`${value}T00:00:00Z`).toLocaleDateString(undefined, {
-    month: 'short', day: 'numeric', ...(includeYear ? { year: 'numeric' as const } : {}), timeZone: 'UTC',
+import { useState, useRef, useEffect } from 'react';
+import { splitObservedSegments, getDatePositionRatio, type DatedValue } from '../../utils/historyChart';
+export type HistoryChartSeries = { name: string; color: string; points: DatedValue[] };
+const label = (s: string, short = false) =>
+  new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: short ? undefined : 'numeric',
+    timeZone: 'UTC',
   });
-  const hasValues = allValues.length > 0;
-  const rawMin = hasValues ? Math.min(...allValues) : 0;
-  const rawMax = hasValues ? Math.max(...allValues) : 1;
-  const min = rawMin === rawMax ? rawMin - 1 : rawMin;
-  const max = rawMin === rawMax ? rawMax + 1 : rawMax;
-  const plotWidth = WIDTH - LEFT - RIGHT;
-  const plotHeight = HEIGHT - TOP - BOTTOM;
-  const includeAxisYear = dateDomain.startDate.slice(0, 4) !== dateDomain.endDate.slice(0, 4);
-  const xFor = (date: string) => LEFT + getDatePositionRatio(date, dateDomain)! * plotWidth;
-  const yFor = (value: number) => TOP + ((max - value) / (max - min)) * plotHeight;
-  const midpoint = getHistoryDateMidpoint(dateDomain);
-  const axisDates = [dateDomain.startDate, midpoint!, dateDomain.endDate];
-
+export function HistoryLineChart({
+  series,
+  breakdown = [],
+}: {
+  series: HistoryChartSeries[];
+  breakdown?: HistoryChartSeries[];
+}) {
+  const holder = useRef<HTMLDivElement>(null);
+  const [width, resize] = useState(600);
+  const [active, select] = useState<string>();
+  useEffect(() => {
+    const observer = new ResizeObserver((entries) => resize(entries[0].contentRect.width));
+    if (holder.current) observer.observe(holder.current);
+    return () => observer.disconnect();
+  }, []);
+  const values = series.flatMap((s) => s.points.filter((p) => p.value != null));
+  const dates = [...new Set(values.map((p) => p.date))].sort();
+  const current = active && dates.includes(active) ? active : dates[dates.length - 1];
+  const at = (s: HistoryChartSeries) => s.points.find((p) => p.date === current)?.value;
+  const min = Math.min(...values.map((p) => p.value!)),
+    max = Math.max(...values.map((p) => p.value!));
+  const step = Math.max(1, Math.ceil((max - min) / 4));
+  const low = Math.max(Math.min(0, min), min - Math.floor((4 * step - (max - min)) / 2));
+  const domain = { startDate: dates[0], endDate: dates[dates.length - 1] };
+  const left = 16 + Math.max(4, (low + 4 * step).toLocaleString().length) * 7;
+  const x = (date: string) => left + (width - left - 10) * (getDatePositionRatio(date, domain) ?? 0);
+  const y = (n: number) => 180 - (160 * (n - low)) / (4 * step);
+  const rows = (breakdown.some((s) => at(s) != null) ? breakdown : series).filter((s) => at(s) != null);
+  const scale = Math.max(1, ...rows.map((s) => Math.abs(at(s)!)));
+  const inspect: React.PointerEventHandler<SVGSVGElement> = (e) => {
+    const pos = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    select(dates.reduce((a, b) => (Math.abs(pos - x(a)) < Math.abs(pos - x(b)) ? a : b)));
+  };
+  const legend = (
+    <div className="st-legend" aria-live="polite">
+      <time>{current && label(current)}</time>
+      {series.map((s) => (
+        <span key={s.name}>
+          <i style={{ background: s.color }} />
+          {s.name} <b>{at(s)?.toLocaleString() ?? '—'}</b>
+        </span>
+      ))}
+    </div>
+  );
   return (
-    <section className="card history-chart-card">
-      <div>
-        <h3>{title}</h3>
-        <p>{description}</p>
-      </div>
-      {!hasValues ? (
-        <div className="history-chart-empty">{emptyMessage}</div>
+    <div ref={holder} className="st-chart">
+      {!dates.length ? (
+        <p>No recorded values in this range. Try a longer range or sync a coding profile.</p>
+      ) : dates.length === 1 ? (
+        <>
+          {legend}
+          {rows.map((s) => (
+            <div className="st-bar" key={s.name}>
+              <span>{s.name}</span>
+              <div>
+                <i style={{ background: s.color, width: (Math.abs(at(s)!) / scale) * 100 + '%' }} />
+              </div>
+              <b>{at(s)?.toLocaleString()}</b>
+            </div>
+          ))}
+          <small>
+            One recorded day. A trend appears after another day of data. Only consecutive days are joined.
+          </small>
+        </>
       ) : (
         <>
-          <div className="history-chart-canvas">
-            <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={title}>
-              {[0, 1, 2, 3].map((tick) => {
-                const y = TOP + (tick / 3) * plotHeight;
-                const value = Math.round(max - (tick / 3) * (max - min));
-                return (
-                  <g key={tick}>
-                    <line x1={LEFT} y1={y} x2={WIDTH - RIGHT} y2={y} stroke="var(--color-border-subtle)" strokeDasharray="3 5" />
-                    <text x={LEFT - 9} y={y + 4} textAnchor="end" className="history-axis-label">{value.toLocaleString()}</text>
-                  </g>
-                );
-              })}
-              {axisDates.map((date, index) => {
-                const x = xFor(date);
-                const anchor = index === 0 ? 'start' : index === axisDates.length - 1 ? 'end' : 'middle';
-                return <text key={`${date}-${index}`} x={x} y={HEIGHT - 12} textAnchor={anchor} className="history-axis-label">{formatDate(date, includeAxisYear)}</text>;
-              })}
-              {series.map((line) => (
-                <g key={line.name}>
-                  {splitObservedSegments(line.points).map((segment, index) => (
-                    <path
-                      key={`${line.name}-${index}`}
-                      d={segment.map((point, pointIndex) => `${pointIndex ? 'L' : 'M'} ${xFor(point.date)} ${yFor(point.value!)}`).join(' ')}
-                      fill="none"
-                      stroke={line.color}
-                      strokeWidth="2.5"
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                    />
-                  ))}
-                  {line.points.filter((point) => point.value !== null).map((point) => (
-                    <circle key={`${line.name}-${point.date}`} cx={xFor(point.date)} cy={yFor(point.value!)} r="4" fill={line.color}>
-                      <title>{`${line.name} · ${formatDate(point.date, true)} · ${point.value!.toLocaleString()}`}</title>
-                    </circle>
-                  ))}
+          {legend}
+          <svg
+            width="100%"
+            height="220"
+            role="slider"
+            aria-label="Recorded day"
+            tabIndex={0}
+            aria-valuemin={1}
+            aria-valuemax={dates.length}
+            aria-valuenow={dates.indexOf(current) + 1}
+            aria-valuetext={label(current)}
+            onKeyDown={(e) => {
+              const id = dates.indexOf(current);
+              const idx = (
+                {
+                  Home: 0,
+                  End: dates.length - 1,
+                  ArrowRight: id + 1,
+                  ArrowLeft: id - 1,
+                  ArrowUp: id + 1,
+                  ArrowDown: id - 1,
+                } as Record<string, number>
+              )[e.key];
+              if (idx != null) {
+                e.preventDefault();
+                select(dates[Math.min(dates.length - 1, Math.max(0, idx))]);
+              }
+            }}
+            onPointerMove={inspect}
+            onPointerDown={inspect}
+          >
+            {[0, 1, 2, 3, 4].map((i) => {
+              const n = low + i * step;
+              return (
+                <g key={n}>
+                  <line x1={left} x2={width - 10} y1={y(n)} y2={y(n)} stroke="var(--color-border-subtle)" />
+                  <text x={left - 10} y={y(n) + 4} textAnchor="end">
+                    {n.toLocaleString()}
+                  </text>
                 </g>
-              ))}
-            </svg>
-          </div>
-          <div className="history-chart-legend">
-            {series.filter((line) => line.points.some((point) => point.value !== null)).map((line) => (
-              <span key={line.name}><i style={{ backgroundColor: line.color }} />{line.name}</span>
+              );
+            })}
+            {dates.map(
+              (date, i) =>
+                (i === 0 ||
+                  i === dates.length - 1 ||
+                  (width > 450 &&
+                    i === Math.floor(dates.length / 2) &&
+                    x(date) > left + 90 &&
+                    x(date) < width - 100)) && (
+                  <text
+                    key={date}
+                    x={x(date)}
+                    y={210}
+                    textAnchor={i === 0 ? 'start' : i === dates.length - 1 ? 'end' : 'middle'}
+                  >
+                    {label(date, true)}
+                  </text>
+                ),
+            )}
+            <line
+              x1={x(current)}
+              x2={x(current)}
+              y1="12"
+              y2="186"
+              stroke="currentColor"
+              strokeDasharray="3 5"
+            />
+            {series.map((s) => (
+              <g key={s.name} fill={s.color}>
+                {splitObservedSegments(s.points).map((seg) => (
+                  <g key={seg[0].date}>
+                    <polyline
+                      fill="none"
+                      stroke={s.color}
+                      strokeWidth={3}
+                      strokeLinejoin="round"
+                      points={seg.map((p) => x(p.date) + ',' + y(p.value!)).join(' ')}
+                    />
+                    {seg.map(
+                      (p) =>
+                        (seg.length < 36 || p.date === current) && (
+                          <circle
+                            key={p.date}
+                            cx={x(p.date)}
+                            cy={y(p.value!)}
+                            r={p.date === current ? 6 : 4}
+                            stroke="var(--color-bg-card)"
+                            strokeWidth="1.5"
+                          />
+                        ),
+                    )}
+                  </g>
+                ))}
+              </g>
             ))}
-          </div>
+          </svg>
+          <small>
+            Drag or use arrow keys to inspect days. Gaps indicate missing observations. Platform coverage may
+            vary.
+          </small>
         </>
       )}
-    </section>
+    </div>
   );
-};
+}

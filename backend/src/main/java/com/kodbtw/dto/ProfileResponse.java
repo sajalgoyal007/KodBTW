@@ -9,6 +9,8 @@ public class ProfileResponse {
     private String bio;
     private String avatarUrl;
     private String college;
+
+    private String university;
     private Integer graduationYear;
     private String location;
     private String githubUrl;
@@ -65,6 +67,9 @@ public class ProfileResponse {
     public void setBio(String bio) { this.bio = bio; }
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+    public String getUniversity() { return university; }
+    public void setUniversity(String value) { this.university = value; }
+
     public String getCollege() { return college; }
     public void setCollege(String college) { this.college = college; }
     public Integer getGraduationYear() { return graduationYear; }

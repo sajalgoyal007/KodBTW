@@ -106,7 +106,8 @@ public class ProfileService {
         if (request.getBio() != null) profile.setBio(request.getBio());
         if (request.getAvatarUrl() != null) profile.setAvatarUrl(emptyToNull(request.getAvatarUrl()));
         if (request.getCollege() != null) profile.setCollege(request.getCollege());
-        if (request.getGraduationYear() != null) profile.setGraduationYear(request.getGraduationYear());
+        if (request.getUniversity() != null) profile.setUniversity(emptyToNull(request.getUniversity().strip()));
+        if (request.hasGraduationYear()) profile.setGraduationYear(request.getGraduationYear());
         if (request.getState() != null) profile.setState(emptyToNull(request.getState().strip()));
         if (request.getCountry() != null) profile.setCountry(emptyToNull(request.getCountry().strip()));
         if (request.getLocation() != null) profile.setLocation(request.getLocation());
@@ -136,6 +137,7 @@ public class ProfileService {
                 profile.getPortfolioUrl(),
                 profile.isIndexable()
         );
+        response.setUniversity(profile.getUniversity());
         response.setState(profile.getState());
         response.setCountry(profile.getCountry());
         return response;

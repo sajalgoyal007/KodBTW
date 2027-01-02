@@ -1,5 +1,5 @@
 import { useProfile } from '../../hooks/useProfile';
-import { RegionFields } from '../profile/ProfileEditModal';
+import { EducationFields, educationValues, useVisibleScreen } from '../profile/EducationFields';
 import { UserRound } from 'lucide-react';
 import React from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
@@ -72,8 +72,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 function ProfileGate({ children }: ProtectedRouteProps) {
   const { user, logout } = useAuth();
   const { loading, saving, saveProfile, isInitialSetup, error, fetchProfile } = useProfile();
-  const [region, setRegion] = React.useState('');
-  const [country, setCountry] = React.useState('');
+  const screen = useVisibleScreen(isInitialSetup);
   const [message, setMessage] = React.useState('');
   if (loading)
     return (
@@ -110,9 +109,7 @@ function ProfileGate({ children }: ProtectedRouteProps) {
       await saveProfile({
         username: value('username').toLowerCase(),
         displayName: value('name'),
-        college: value('college'),
-        state: region.trim(),
-        country: country.trim(),
+        ...educationValues(fields),
         indexable: false,
       });
     } catch (e: any) {
@@ -120,60 +117,58 @@ function ProfileGate({ children }: ProtectedRouteProps) {
     }
   }
   return (
-    <main className="kb-setup">
-      <form className="card" onSubmit={create}>
-        <span className="kb-kicker">
-          <UserRound size={16} /> KodBTW · Profile setup
-        </span>
-        <h1>Create your developer profile</h1>
-        <p>Choose a public name and profile link. Search indexing is off by default.</p>
-        <label className="form-label">
-          Display name
-          <input
-            className="form-input"
-            name="name"
-            autoComplete="name"
-            defaultValue={user?.name ?? ''}
-            required
-            maxLength={100}
-          />
-        </label>
-        <label className="form-label">
-          Username
-          <input
-            className="form-input"
-            name="username"
-            autoComplete="username"
-            required
-            minLength={3}
-            maxLength={50}
-            pattern="[A-Za-z0-9_\-]{3,50}"
-            title="Use 3–50 letters, digits, underscores or hyphens"
-            placeholder="your_handle"
-          />
-        </label>
-        <small>kodbtw.vercel.app/u/your_handle</small>
-        <p>
-          Optional details unlock local rankings. Your college is public. Region filters can show you to other
-          group members.
-        </p>
-        <label className="form-label">
-          College / University
-          <input className="form-input" name="college" maxLength={255} placeholder="Full institution name" />
-        </label>
-        <RegionFields region={region} country={country} setRegion={setRegion} setCountry={setCountry} />
-        {message && (
-          <div className="form-error" role="alert">
-            {message}
+    <div className="ed-screen ed-setup" ref={screen}>
+      <main className="ed-frame">
+        <form className="ed-form" onSubmit={create}>
+          <div className="ed-body">
+            <span className="kb-kicker">
+              <UserRound size={16} /> KodBTW · Profile setup
+            </span>
+            <h1>Create your developer profile</h1>
+            <p>Choose a public name and profile link. Search indexing is off by default.</p>
+            <label className="form-label">
+              Display name
+              <input
+                className="form-input"
+                name="name"
+                autoComplete="name"
+                defaultValue={user?.name ?? ''}
+                required
+                maxLength={100}
+              />
+            </label>
+            <label className="form-label">
+              Username
+              <input
+                className="form-input"
+                name="username"
+                autoComplete="username"
+                required
+                minLength={3}
+                maxLength={50}
+                pattern="[A-Za-z0-9_\-]{3,50}"
+                title="Use 3–50 letters, digits, underscores or hyphens"
+                placeholder="your_handle"
+              />
+            </label>
+            <h3>Education &amp; location</h3>
+            <small>
+              Optional. College, city and graduation year can appear publicly. Region filters can show you to
+              other group members.
+            </small>
+            <EducationFields />
           </div>
-        )}
-        <button type="submit" className="btn btn-primary" disabled={saving}>
-          {saving ? 'Saving…' : 'Create profile & continue'}
-        </button>
-        <button className="btn btn-secondary" type="button" onClick={logout}>
-          Sign out
-        </button>
-      </form>
-    </main>
+          <footer>
+            {message && <small role="alert">{message}</small>}
+            <button type="button" onClick={logout} disabled={saving}>
+              Sign out
+            </button>
+            <button type="submit" disabled={saving}>
+              {saving ? 'Saving…' : 'Create profile & continue'}
+            </button>
+          </footer>
+        </form>
+      </main>
+    </div>
   );
 }
