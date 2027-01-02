@@ -6,30 +6,13 @@ import com.kodbtw.adapter.codeforces.dto.CodeforcesDto;
 import com.kodbtw.dto.PlatformStats;
 import com.kodbtw.entity.Platform;
 import com.kodbtw.entity.PlatformAccount;
+import com.kodbtw.exception.PlatformApiException;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.OptionalInt;
 
-/**
- * Adapter for fetching real public statistics from Codeforces.
- *
- * <p>Uses the official Codeforces public API endpoint:
- * {@code GET https://codeforces.com/api/user.info?handles=<handle>}
- *
- * <p>This is a fully public, unauthenticated API. No private credentials,
- * session cookies, or browser automation are used.
- *
- * <p>Fields available from user.info and mapped:
- * <ul>
- *   <li>{@code rating} - current Codeforces rating</li>
- *   <li>{@code maxRating} - mapped to {@code rank} (highest rating achieved)</li>
- *   <li>{@code rank} - current rank title (e.g. "expert"), stored in source metadata</li>
- * </ul>
- *
- * <p>Fields NOT available from user.info (returned as null):
- * totalProblemsSolved, easySolved, mediumSolved, hardSolved,
- * currentStreak, longestStreak, contestsParticipated.
- */
+/** Combines official user.info ratings with distinct accepted problems from user.status. */
 @Component
 public class CodeforcesAdapter implements PlatformAdapter {
 
@@ -53,7 +36,16 @@ public class CodeforcesAdapter implements PlatformAdapter {
 
         CodeforcesDto.UserInfo userInfo = codeforcesClient.fetchUserInfo(handle);
 
-        // Map available fields from user.info
+        OptionalInt solved;
+        try {
+            solved = codeforcesClient.fetchSolved(handle);
+        } catch (PlatformApiException failure) {
+            // Preserve a previous successful snapshot on refresh. On the first sync
+            // ratings can stand alone, but an unrated account has no useful fallback.
+            if (account.getLastSuccessAt() != null || (userInfo.rating() == null && userInfo.maxRating() == null)
+                    || Thread.currentThread().isInterrupted()) throw failure;
+            solved = OptionalInt.empty();
+        }
         Integer rating = userInfo.rating();
         Integer maxRating = userInfo.maxRating();
 
@@ -61,7 +53,7 @@ public class CodeforcesAdapter implements PlatformAdapter {
                 .platform(Platform.CODEFORCES)
                 .username(handle)
                 .profileUrl(profileUrl)
-                .totalProblemsSolved(null)   // Not available from user.info
+                .totalProblemsSolved(solved.isPresent() ? solved.getAsInt() : null)
                 .easySolved(null)            // Not available from user.info
                 .mediumSolved(null)          // Not available from user.info
                 .hardSolved(null)            // Not available from user.info
@@ -71,7 +63,7 @@ public class CodeforcesAdapter implements PlatformAdapter {
                 .contestsParticipated(null)  // Not available from user.info
                 .currentStreak(null)         // Not available from user.info
                 .longestStreak(null)         // Not available from user.info
-                .lastSyncedAt(LocalDateTime.now())
+                .lastSyncedAt(LocalDateTime.now(java.time.ZoneOffset.UTC))
                 .source("CODEFORCES_REAL")
                 .build();
     }
