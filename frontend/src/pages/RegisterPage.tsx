@@ -17,6 +17,10 @@ import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import { formatGoogleAuthError } from '../services/api/authErrors';
 import { runGoogleAuthPageFlow } from '../services/api/googleAuthPageFlow';
 
+// Enable email signup after configuring a verified sender and testing delivery.
+const googleOnly = import.meta.env.PROD && Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim())
+  && import.meta.env.VITE_EMAIL_SIGNUP_ENABLED !== 'true';
+
 export const RegisterPage: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -170,10 +174,12 @@ export const RegisterPage: React.FC = () => {
               Kod<span style={{ color: 'var(--color-primary)' }}>BTW</span>
             </span>
           </Link>
-          <h1>{isRegistered ? 'Check your email' : 'Create an account'}</h1>
+          <h1>{isRegistered ? (emailDeliveryFailed ? 'Check delivery status' : 'Check your email') : 'Create an account'}</h1>
           <p>
             {isRegistered
-              ? 'We sent a verification link to your inbox'
+              ? (emailDeliveryFailed ? 'Email delivery pending' : 'We sent a verification link to your inbox')
+              : googleOnly
+                ? 'Continue with Google, then choose your public username and add your coding profiles.'
               : 'Start unifying your competitive coding statistics'}
           </p>
         </div>
@@ -270,80 +276,88 @@ export const RegisterPage: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label className="form-label" htmlFor="name">Full name</label>
-                <input
-                  id="name"
-                  type="text"
-                  className="form-input"
-                  placeholder="Aarav Sharma"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoComplete="name"
-                  disabled={isLoading || isSessionLoading}
-                  aria-invalid={Boolean(fieldErrors.name)}
-                  aria-describedby={fieldErrors.name ? 'register-name-error' : undefined}
-                />
-                {fieldErrors.name && <span id="register-name-error" className="form-error" role="alert">{fieldErrors.name}</span>}
-              </div>
-
-              <div className="form-group">
-                <label className="form-label" htmlFor="email">Email address</label>
-                <input
-                  id="email"
-                  type="email"
-                  className="form-input"
-                  placeholder="developer@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  disabled={isLoading || isSessionLoading}
-                  aria-invalid={Boolean(fieldErrors.email)}
-                  aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
-                />
-                {fieldErrors.email && <span id="register-email-error" className="form-error" role="alert">{fieldErrors.email}</span>}
-              </div>
-
-              <div className="form-group">
-                <label className="form-label" htmlFor="password">Password (min. 8 characters)</label>
-                <input
-                  id="password"
-                  type="password"
-                  className="form-input"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                  disabled={isLoading || isSessionLoading}
-                  aria-invalid={Boolean(fieldErrors.password)}
-                  aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
-                />
-                {fieldErrors.password && <span id="register-password-error" className="form-error" role="alert">{fieldErrors.password}</span>}
-              </div>
-
-              <button
-                type="submit"
-                className="btn btn-primary auth-submit"
-                disabled={isLoading || isSessionLoading || backendStatus !== 'reachable'}
-              >
-                {isLoading ? (
-                  <>
-                    <div className="spinner" /> Creating account...
-                  </>
-                ) : (
-                  <>
-                    Create Account <ArrowRight size={16} />
-                  </>
-                )}
-              </button>
-            </form>
-            <div className="auth-divider" aria-hidden="true"><span>or continue with</span></div>
             <GoogleSignInButton
               disabled={isLoading || isSessionLoading || backendStatus !== 'reachable'}
               onCredential={handleGoogleCredential}
               onError={handleGoogleError}
             />
+            {googleOnly ? (
+              <p style={{ fontSize: '0.875rem', lineHeight: 1.55, color: 'var(--color-text-secondary)', textAlign: 'center' }}>
+                Email signups are paused. If you already have a verified account, you can still sign in with your password.
+              </p>
+            ) : (
+              <>
+                <div className="auth-divider" aria-hidden="true"><span>or use your email</span></div>
+                <form onSubmit={handleSubmit}>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="name">Full name</label>
+                    <input
+                      id="name"
+                      type="text"
+                      className="form-input"
+                      placeholder="Aarav Sharma"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      autoComplete="name"
+                      disabled={isLoading || isSessionLoading}
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={fieldErrors.name ? 'register-name-error' : undefined}
+                    />
+                    {fieldErrors.name && <span id="register-name-error" className="form-error" role="alert">{fieldErrors.name}</span>}
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="email">Email address</label>
+                    <input
+                      id="email"
+                      type="email"
+                      className="form-input"
+                      placeholder="developer@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      disabled={isLoading || isSessionLoading}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
+                    />
+                    {fieldErrors.email && <span id="register-email-error" className="form-error" role="alert">{fieldErrors.email}</span>}
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="password">Password (min. 8 characters)</label>
+                    <input
+                      id="password"
+                      type="password"
+                      className="form-input"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete="new-password"
+                      disabled={isLoading || isSessionLoading}
+                      aria-invalid={Boolean(fieldErrors.password)}
+                      aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
+                    />
+                    {fieldErrors.password && <span id="register-password-error" className="form-error" role="alert">{fieldErrors.password}</span>}
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="btn btn-primary auth-submit"
+                    disabled={isLoading || isSessionLoading || backendStatus !== 'reachable'}
+                  >
+                    {isLoading ? (
+                      <>
+                        <div className="spinner" /> Creating account...
+                      </>
+                    ) : (
+                      <>
+                        Create Account <ArrowRight size={16} />
+                      </>
+                    )}
+                  </button>
+                </form>
+              </>
+            )}
           </div>
         )}
 
