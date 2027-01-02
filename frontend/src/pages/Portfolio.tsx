@@ -171,9 +171,11 @@ export function SaveCard({ data }: { data: PublicProfileData }) {
       ['Questions solved', num(o.totalProblemsSolved)],
       ['Contests', num(o.contestsParticipated)],
       [o.bestRatingPlatform ? label(o.bestRatingPlatform) + ' rating' : 'Best rating', num(o.bestRating)],
-      o.longestStreak != null
-        ? ['Longest streak', num(o.longestStreak) + ' days']
-        : ['Linked profiles', num(data.platforms.length)],
+      o.currentStreak != null
+        ? ['Current streak', num(o.currentStreak) + (o.currentStreak === 1 ? ' day' : ' days')]
+        : o.longestStreak != null
+          ? ['Longest streak', num(o.longestStreak) + (o.longestStreak === 1 ? ' day' : ' days')]
+          : ['Linked profiles', num(data.platforms.length)],
     ];
     stats.forEach(([k, v], i) => {
       const x = [85, 392, 626, 917][i];
