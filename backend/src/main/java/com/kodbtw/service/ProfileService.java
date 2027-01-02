@@ -107,6 +107,8 @@ public class ProfileService {
         if (request.getAvatarUrl() != null) profile.setAvatarUrl(emptyToNull(request.getAvatarUrl()));
         if (request.getCollege() != null) profile.setCollege(request.getCollege());
         if (request.getGraduationYear() != null) profile.setGraduationYear(request.getGraduationYear());
+        if (request.getState() != null) profile.setState(emptyToNull(request.getState().strip()));
+        if (request.getCountry() != null) profile.setCountry(emptyToNull(request.getCountry().strip()));
         if (request.getLocation() != null) profile.setLocation(request.getLocation());
         if (request.getGithubUrl() != null) profile.setGithubUrl(emptyToNull(request.getGithubUrl()));
         if (request.getLinkedinUrl() != null) profile.setLinkedinUrl(emptyToNull(request.getLinkedinUrl()));
@@ -119,7 +121,7 @@ public class ProfileService {
     }
 
     private ProfileResponse toResponse(Profile profile) {
-        return new ProfileResponse(
+        ProfileResponse response = new ProfileResponse(
                 profile.getId(),
                 profile.getUser().getId(),
                 profile.getUsername(),
@@ -134,5 +136,8 @@ public class ProfileService {
                 profile.getPortfolioUrl(),
                 profile.isIndexable()
         );
+        response.setState(profile.getState());
+        response.setCountry(profile.getCountry());
+        return response;
     }
 }

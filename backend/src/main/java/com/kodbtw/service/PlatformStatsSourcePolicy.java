@@ -18,6 +18,10 @@ public final class PlatformStatsSourcePolicy {
             "HACKEREARTH_REAL"
     );
 
+    public static Set<String> eligibleSources() {
+        return ELIGIBLE_SOURCES;
+    }
+
     private PlatformStatsSourcePolicy() {}
 
     public static boolean isEligibleRealSource(String source) {
