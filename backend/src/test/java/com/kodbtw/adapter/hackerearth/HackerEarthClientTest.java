@@ -19,7 +19,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 class HackerEarthClientTest {
 
-    private static final String PROFILE_URL = "https://www.hackerearth.com/@sample_user";
+    private static final String PROFILE_URL = "https://www.hackerearth.com/ratings/AJAX/rating-graph/sample_user/";
 
     private MockRestServiceServer mockServer;
     private HackerEarthClientImpl client;
@@ -32,39 +32,29 @@ class HackerEarthClientTest {
     }
 
     @Test
-    void extractsPointsSolvedContestsAndBadges() {
+    void readsPublishedRatingsAndCountsUniqueRatedContests() {
         mockServer.expect(requestTo(PROFILE_URL)).andRespond(withSuccess("""
-                <html><body>
-                  <script>window.profile = {
-                    "points": 320,
-                    "solvedProblems": 47,
-                    "contestsParticipated": 6,
-                    "badgesCount": 3
-                  };</script>
-                </body></html>
+                <script>var dataset = [
+                  {"published":1,"event_url":"/challenges/one/","rating":1810},
+                  {"published":1,"event_url":"/challenges/two/","rating":1741},
+                  {"published":0,"event_url":"/challenges/three/","rating":2040},
+                  {"published":1,"event_url":"/challenges/one/","rating":1810}
+                ]; var unused = 4;</script>
                 """, MediaType.TEXT_HTML));
-
         HackerEarthStats stats = client.fetchStats("sample_user");
-
-        assertEquals(320, stats.points());
-        assertEquals(47, stats.totalSolved());
-        assertEquals(6, stats.contestsParticipated());
-        assertEquals(3, stats.badges());
+        assertEquals(1741, stats.points());
+        assertEquals(2, stats.contestsParticipated());
+        assertNull(stats.totalSolved());
+        assertNull(stats.badges());
         mockServer.verify();
     }
 
     @Test
-    void missingFieldsStayNullWhenAtLeastOneMetricExists() {
+    void ignoresBadgeThresholdsAndEmptyRatingHistory() {
         mockServer.expect(requestTo(PROFILE_URL)).andRespond(withSuccess("""
-                <html><body><span data-rating="1800"></span></body></html>
+                <script>var dataset = []; var badge = {"points":40,"current_score":27750};</script>
                 """, MediaType.TEXT_HTML));
-
-        HackerEarthStats stats = client.fetchStats("sample_user");
-
-        assertEquals(1800, stats.points());
-        assertNull(stats.totalSolved());
-        assertNull(stats.contestsParticipated());
-        assertNull(stats.badges());
+        assertThrows(PlatformApiException.class, () -> client.fetchStats("sample_user"));
         mockServer.verify();
     }
 
@@ -79,7 +69,7 @@ class HackerEarthClientTest {
 
     @Test
     void mapsNotFoundToMissingProfile() {
-        mockServer.expect(requestTo("https://www.hackerearth.com/@missing"))
+        mockServer.expect(requestTo("https://www.hackerearth.com/ratings/AJAX/rating-graph/missing/"))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
         assertThrows(ResourceNotFoundException.class, () -> client.fetchStats("missing"));
